@@ -1,6 +1,6 @@
 {
   "_hinweis": "Wird von Claude gepflegt. Pruefungen, Noten, Lernplaene. done = erledigte Einheiten (id@datum).",
-  "stand": "2026-11-28",
+  "stand": "2026-11-30",
   "targets": {
     "Deutsch": 5,
     "Geschichte": 5
@@ -183,7 +183,7 @@
           "t": "Generalprobe laut"
         }
       ],
-      "status": "offen",
+      "status": "geschrieben",
       "w": 1,
       "was": "Vortrag",
       "info": "Vortrag vom 11.11. auf Di 17.11. verschoben."
@@ -305,7 +305,7 @@
           "t": "Nur noch die Fehler"
         }
       ],
-      "status": "offen",
+      "status": "geschrieben",
       "voki": true,
       "w": 0.25,
       "was": "Vokabeln"
@@ -358,7 +358,7 @@
           "t": "Nur noch die Fehler"
         }
       ],
-      "status": "offen",
+      "status": "geschrieben",
       "voki": true,
       "w": 0.25,
       "was": "Vokabeln",
@@ -410,54 +410,6 @@
       "status": "offen",
       "w": 1,
       "was": "Buchtest Animal Farm"
-    },
-    {
-      "id": "franz-muendlich",
-      "datum": "2026-12-03",
-      "fach": "Französisch",
-      "gewicht": "1",
-      "info": "Format und Thema noch klären.",
-      "sessions": [
-        {
-          "d": "2026-11-21",
-          "min": 15,
-          "t": "Format und Thema klären"
-        },
-        {
-          "d": "2026-11-23",
-          "min": 30,
-          "t": "Stichworte und Kernsätze schreiben"
-        },
-        {
-          "d": "2026-11-26",
-          "min": 20,
-          "t": "Kernsätze laut üben"
-        },
-        {
-          "d": "2026-11-28",
-          "min": 20,
-          "t": "Frei sprechen ohne Zettel"
-        },
-        {
-          "d": "2026-11-30",
-          "min": 25,
-          "t": "Typische Fragen vorbereiten"
-        },
-        {
-          "d": "2026-12-01",
-          "min": 25,
-          "t": "Probe laut: aufnehmen und anhören"
-        },
-        {
-          "d": "2026-12-02",
-          "min": 20,
-          "t": "Generalprobe"
-        }
-      ],
-      "status": "offen",
-      "w": 1,
-      "was": "Mündliche Prüfung",
-      "zeit": "13:25–14:10"
     },
     {
       "id": "franz-nachhol",
@@ -558,6 +510,373 @@
       "status": "note",
       "w": 1,
       "was": "Note"
+    },
+    {
+      "id": "geschichte-2",
+      "datum": "2026-12-07",
+      "fach": "Geschichte",
+      "gewicht": "1",
+      "w": 1,
+      "status": "offen",
+      "was": "Prüfung 2",
+      "info": "Aus dem Klassenkalender. Stoff noch klären. Ziel: 5 halten (ab 4.6), 5.5 ab 5.6.",
+      "sessions": [
+        {
+          "d": "2026-11-30",
+          "min": 15,
+          "t": "Stoff klären + Unterlagen sortieren"
+        },
+        {
+          "d": "2026-12-02",
+          "min": 30,
+          "t": "Theorie Teil 1 zusammenfassen"
+        },
+        {
+          "d": "2026-12-04",
+          "min": 40,
+          "t": "Theorie Teil 2 + Begriffe und Daten"
+        },
+        {
+          "d": "2026-12-05",
+          "min": 40,
+          "t": "Zeitstrahl + Karteikarten abfragen"
+        },
+        {
+          "d": "2026-12-06",
+          "min": 40,
+          "t": "Probetest + Lücken schliessen"
+        }
+      ]
+    },
+    {
+      "id": "swr-2",
+      "datum": "2026-12-08",
+      "fach": "Wirtschaft & Recht",
+      "gewicht": "1",
+      "w": 1,
+      "status": "offen",
+      "was": "SPF WR Prüfung 2",
+      "info": "Aus dem Klassenkalender. Grösster Hebel vor Weihnachten: ab 3.8 wird aus 3.5 eine 4 (+1 Punkt).",
+      "sessions": [
+        {
+          "d": "2026-11-30",
+          "min": 15,
+          "t": "Stoff + Lernziele klären"
+        },
+        {
+          "d": "2026-12-01",
+          "min": 40,
+          "t": "Theorie Teil 1"
+        },
+        {
+          "d": "2026-12-03",
+          "min": 40,
+          "t": "Theorie Teil 2"
+        },
+        {
+          "d": "2026-12-04",
+          "min": 30,
+          "t": "Übungsaufgaben ohne Lösung"
+        },
+        {
+          "d": "2026-12-06",
+          "min": 40,
+          "t": "Aufgaben + Fehler korrigieren"
+        },
+        {
+          "d": "2026-12-07",
+          "min": 40,
+          "t": "Probetest unter Zeitdruck"
+        }
+      ]
+    },
+    {
+      "id": "franz-grammatik",
+      "datum": "2026-12-10",
+      "zeit": "13:25–14:10",
+      "fach": "Französisch",
+      "gewicht": "1",
+      "w": 1,
+      "status": "offen",
+      "was": "Grammatik",
+      "info": "Ersetzt die mündliche Prüfung. Zusammen mit der Nachholprüfung vom 5.12.: Schnitt ~4.1 = Zeugnis 4 (+4 Punkte gegenüber jetzt). Stoff klären – Überschneidung mit der Nachholprüfung nutzen.",
+      "sessions": [
+        {
+          "d": "2026-12-07",
+          "min": 15,
+          "t": "Stoff klären (Lektion Mo)"
+        },
+        {
+          "d": "2026-12-08",
+          "min": 30,
+          "t": "Regeln wiederholen, Fehler vom 5.12. anschauen"
+        },
+        {
+          "d": "2026-12-09",
+          "min": 40,
+          "t": "Übungen ohne Lösung + Probetest"
+        }
+      ]
+    },
+    {
+      "id": "bio-2",
+      "datum": "2026-12-15",
+      "fach": "Biologie",
+      "gewicht": "1",
+      "w": 1,
+      "status": "offen",
+      "was": "Prüfung (eventuell)",
+      "info": "Im Kalender als 'ev. Bio' – klären, ob sie stattfindet und ob sie für HK1 gilt.",
+      "sessions": [
+        {
+          "d": "2026-12-09",
+          "min": 15,
+          "t": "Klären: findet sie statt? Stoff?"
+        },
+        {
+          "d": "2026-12-11",
+          "min": 40,
+          "t": "Theorie Teil 1"
+        },
+        {
+          "d": "2026-12-12",
+          "min": 40,
+          "t": "Theorie Teil 2"
+        },
+        {
+          "d": "2026-12-13",
+          "min": 40,
+          "t": "Begriffe + Abbildungen"
+        },
+        {
+          "d": "2026-12-14",
+          "min": 40,
+          "t": "Probetest + Lücken"
+        }
+      ]
+    },
+    {
+      "id": "englisch-2",
+      "datum": "2026-12-16",
+      "fach": "Englisch",
+      "gewicht": "1",
+      "w": 1,
+      "status": "offen",
+      "was": "Prüfung (Thema offen)",
+      "info": "Aus dem Klassenkalender. Thema klären (Grammatik? Text?).",
+      "sessions": [
+        {
+          "d": "2026-12-09",
+          "min": 15,
+          "t": "Thema klären"
+        },
+        {
+          "d": "2026-12-11",
+          "min": 30,
+          "t": "Stoff Teil 1"
+        },
+        {
+          "d": "2026-12-13",
+          "min": 40,
+          "t": "Stoff Teil 2 + Übungen"
+        },
+        {
+          "d": "2026-12-14",
+          "min": 30,
+          "t": "Übungen ohne Lösung"
+        },
+        {
+          "d": "2026-12-15",
+          "min": 40,
+          "t": "Probetest + Fehler"
+        }
+      ]
+    },
+    {
+      "id": "geo-2",
+      "datum": "2027-01-08",
+      "fach": "Geografie",
+      "gewicht": "1",
+      "w": 1,
+      "status": "offen",
+      "was": "Prüfung 2",
+      "info": "Erste Woche nach den Ferien. Stoff vor den Ferien klären, sonst lernst du in den Ferien ins Blaue.",
+      "sessions": [
+        {
+          "d": "2026-12-18",
+          "min": 15,
+          "t": "Stoff klären + Unterlagen mit nach Hause"
+        },
+        {
+          "d": "2027-01-02",
+          "min": 40,
+          "t": "Theorie Teil 1"
+        },
+        {
+          "d": "2027-01-04",
+          "min": 40,
+          "t": "Theorie Teil 2"
+        },
+        {
+          "d": "2027-01-05",
+          "min": 40,
+          "t": "Karten, Begriffe, Grafiken"
+        },
+        {
+          "d": "2027-01-06",
+          "min": 30,
+          "t": "Lücken schliessen"
+        },
+        {
+          "d": "2027-01-07",
+          "min": 40,
+          "t": "Probetest"
+        }
+      ]
+    },
+    {
+      "id": "informatik-2",
+      "datum": "2027-02-01",
+      "fach": "Informatik",
+      "gewicht": "1",
+      "w": 1,
+      "status": "offen",
+      "was": "Prüfung 2",
+      "info": "Aus dem Klassenkalender. Diesmal nicht erst am Vortag: ab 5.2 wird aus 4.5 eine 5 (+½).",
+      "sessions": [
+        {
+          "d": "2027-01-19",
+          "min": 15,
+          "t": "Stoff + Lernziele klären"
+        },
+        {
+          "d": "2027-01-23",
+          "min": 40,
+          "t": "Theorie Teil 1"
+        },
+        {
+          "d": "2027-01-25",
+          "min": 40,
+          "t": "Theorie Teil 2"
+        },
+        {
+          "d": "2027-01-27",
+          "min": 40,
+          "t": "Aufgaben lösen"
+        },
+        {
+          "d": "2027-01-29",
+          "min": 40,
+          "t": "Aufgaben + Fehler"
+        },
+        {
+          "d": "2027-01-31",
+          "min": 40,
+          "t": "Probetest"
+        }
+      ]
+    },
+    {
+      "id": "swr-3",
+      "datum": "2027-02-04",
+      "fach": "Wirtschaft & Recht",
+      "gewicht": "1",
+      "w": 1,
+      "status": "offen",
+      "was": "SPF WR Prüfung 3",
+      "info": "Aus dem Klassenkalender, direkt vor den Fasnachtsferien.",
+      "sessions": [
+        {
+          "d": "2027-01-21",
+          "min": 15,
+          "t": "Stoff + Lernziele klären"
+        },
+        {
+          "d": "2027-01-26",
+          "min": 40,
+          "t": "Theorie Teil 1"
+        },
+        {
+          "d": "2027-01-28",
+          "min": 40,
+          "t": "Theorie Teil 2"
+        },
+        {
+          "d": "2027-01-30",
+          "min": 40,
+          "t": "Übungsaufgaben"
+        },
+        {
+          "d": "2027-02-02",
+          "min": 30,
+          "t": "Fehler korrigieren"
+        },
+        {
+          "d": "2027-02-03",
+          "min": 40,
+          "t": "Probetest unter Zeitdruck"
+        }
+      ]
+    },
+    {
+      "id": "mathe-3",
+      "datum": null,
+      "ca": "Termin offen",
+      "fach": "Mathe",
+      "gewicht": "1",
+      "w": 1,
+      "status": "offen",
+      "was": "Test 3",
+      "info": "Noch 2 Mathe-Tests bis Ende Schuljahr. Schnitt 3.6 aus beiden = 3.5 (−1 statt −2), Schnitt 4.6 = 4 (±0). Datum schicken, dann kommt der Lernplan.",
+      "sessions": []
+    },
+    {
+      "id": "mathe-4",
+      "datum": null,
+      "ca": "Termin offen",
+      "fach": "Mathe",
+      "gewicht": "1",
+      "w": 1,
+      "status": "offen",
+      "was": "Test 4",
+      "info": "Zweiter offener Mathe-Test. Datum schicken, dann kommt der Lernplan.",
+      "sessions": []
+    },
+    {
+      "id": "physik-2",
+      "datum": null,
+      "ca": "Termin offen",
+      "fach": "Physik",
+      "gewicht": "1",
+      "w": 1,
+      "status": "offen",
+      "was": "Test 2",
+      "info": "Noch 3 Physik-Tests bis Ende Schuljahr. Schnitt 4.0 aus allen dreien = Zeugnis 4 (+2 Punkte). Datum schicken, dann kommt der Lernplan.",
+      "sessions": []
+    },
+    {
+      "id": "physik-3",
+      "datum": null,
+      "ca": "Termin offen",
+      "fach": "Physik",
+      "gewicht": "1",
+      "w": 1,
+      "status": "offen",
+      "was": "Test 3",
+      "info": "Datum schicken, dann kommt der Lernplan.",
+      "sessions": []
+    },
+    {
+      "id": "physik-4",
+      "datum": null,
+      "ca": "Termin offen",
+      "fach": "Physik",
+      "gewicht": "1",
+      "w": 1,
+      "status": "offen",
+      "was": "Test 4",
+      "info": "Datum schicken, dann kommt der Lernplan.",
+      "sessions": []
     }
   ]
 }
