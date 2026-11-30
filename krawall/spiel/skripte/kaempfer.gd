@@ -642,6 +642,55 @@ func _angriff_ankuendigen(richtung: Vector3, ziel: Vector3) -> void:
 		angreifen(richtung, ziel)
 
 
+# ---------------------------------------------------------------- Treffer-Effekte (z. B. Max: Fachverwarnungen)
+var fachverwarnungen: Array = []
+
+
+func treffer_gelandet(_ziel: Kaempfer) -> void:
+	var o: Dictionary = daten["angriff"].get("bei_treffer", {}).get("orbit", {})
+	if o.is_empty():
+		return
+	fachverwarnungen = fachverwarnungen.filter(func(f): return is_instance_valid(f))
+	if fachverwarnungen.size() >= int(o.get("max", 3)):
+		# die älteste bekommt neue Lebenszeit statt einer vierten
+		fachverwarnungen[0].auffrischen()
+		fachverwarnungen.push_back(fachverwarnungen.pop_front())
+		return
+	var f := Faehigkeiten.Fachverwarnung.new()
+	f.besitzer = self
+	f.radius = float(o.get("radius", 1.9))
+	f.dauer = float(o.get("dauer", 7.0))
+	f.schaden = float(o.get("schaden", 200)) * schadens_faktor()
+	f.winkel = TAU * fachverwarnungen.size() / 3.0
+	arena.add_child(f)
+	fachverwarnungen.append(f)
+
+
+## Hose umfärben (z. B. Max ohne Skinny-Jeans: Sporthose darunter); Farbe Color() = zurücksetzen
+func hose_faerben(farbe: Variant) -> void:
+	if modell == null:
+		return
+	for m in modell.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		for i in mi.get_surface_override_material_count():
+			var mat := mi.get_active_material(i)
+			if mat == null:
+				continue
+			var orig = mi.get_meta("hose_orig_%d" % i, null)
+			if orig == null and mat.resource_name.begins_with("hose"):
+				mi.set_meta("hose_orig_%d" % i, mat)
+				orig = mat
+			if orig == null:
+				continue
+			if farbe == null:
+				mi.set_surface_override_material(i, orig)
+			else:
+				var neu: Material = orig.duplicate()
+				if neu is ShaderMaterial:
+					neu.set_shader_parameter("farbe", farbe)
+				mi.set_surface_override_material(i, neu)
+
+
 # ---------------------------------------------------------------- Verwandlung (z. B. Frau Osinga -> Schwein Snowball)
 var verwandelt := ""
 var _tier: Node3D

@@ -1,0 +1,112 @@
+{
+  "id": "max",
+  "name": "Max",
+  "titel": "Der ChatGPT-Profi",
+  "beschreibung": "Schießt mit ChatGPT-Logos. Jeder Treffer bringt ihm eine schriftliche Fachverwarnung, die um ihn kreist und Lehrern schadet (max. 3). Ulti: zieht seine extremen Skinny-Jeans aus und wirft sie wie einen Bumerang. Erzfeind: Herr Koch wird bei ihm sofort rasend.",
+  "seltenheit": "selten",
+  "werte": {
+    "leben": 3600,
+    "tempo": 1.05
+  },
+  "angriff": {
+    "typ": "schuss",
+    "name": "ChatGPT",
+    "schaden": 360,
+    "projektile": 1,
+    "streuung": 0,
+    "reichweite": 9.0,
+    "projektil_tempo": 19,
+    "nachladen": 0.9,
+    "farbe": "#19A37F",
+    "geschoss_modell": "ki_logo",
+    "bei_treffer": {
+      "orbit": {
+        "max": 3,
+        "radius": 1.9,
+        "dauer": 7.0,
+        "schaden": 220
+      }
+    }
+  },
+  "super": {
+    "typ": "bumerang",
+    "name": "Skinny-Jeans-Bumerang",
+    "ruf": "SKINNY JEANS!",
+    "schaden": 1300,
+    "reichweite": 9.5,
+    "ladung_pro_treffer": 0.14,
+    "hose_darunter": "#1E2A4A",
+    "farbe": "#3E5F94"
+  },
+  "erzfeinde": {
+    "koch": {
+      "faktor": 2.2,
+      "tempo": 0.3,
+      "text": "MAAAX!!! RAGE!"
+    }
+  },
+  "aussehen": {
+    "proportionen": "comic",
+    "koerperbau": "schmal",
+    "groesse": 0.93,
+    "hautfarbe": "#F3CDB2",
+    "kopfform": "oval",
+    "wangenroete": false,
+    "lachfalten": false,
+    "augen": {
+      "farbe": "#5B4A33",
+      "form": "mandel",
+      "groesse": 0.95
+    },
+    "augenbrauen": {
+      "dicke": 0.7,
+      "winkel": 0,
+      "farbe": "#6B4A2E"
+    },
+    "nase": "klein",
+    "mund": "dezent",
+    "haare": {
+      "stil": "wuschel",
+      "farbe": "#6B4A2E",
+      "farbe2": "#86603D"
+    },
+    "oberteil": {
+      "stil": "tshirt",
+      "farbe": "#1E2A4A",
+      "farbe2": "#D8C49C",
+      "brustdruck": "#22C55E",
+      "v_kragen": true,
+      "wappen": "#F2F2F2"
+    },
+    "hose": {
+      "stil": "lang",
+      "farbe": "#3E5F94",
+      "eng": true
+    },
+    "schuhe": {
+      "farbe": "#F4F4F4",
+      "sohle": "#1E2A4A"
+    },
+    "waffe": {
+      "stil": "keine",
+      "farbe": "#19A37F",
+      "farbe2": "#FFFFFF"
+    }
+  },
+  "gadgets": [
+    {
+      "typ": "turbo"
+    },
+    {
+      "typ": "sprung"
+    }
+  ],
+  "passive": [
+    {
+      "typ": "schnelllader"
+    },
+    {
+      "typ": "flink"
+    }
+  ]
+}

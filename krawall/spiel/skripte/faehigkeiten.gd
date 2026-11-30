@@ -32,6 +32,8 @@ const SUPERS := {
 		"dauer": 4.0, "reichweite": 14.0},
 	"brandbombe": {"name": "Molotow-Cocktail", "beschreibung": "Wirft eine große Brandflasche: Explosion und ein Feuerfeld, das mehrere Sekunden brennt.",
 		"schaden": 700, "reichweite": 9.0, "radius": 2.4, "feuer_schaden": 1600, "feuer_dauer": 4.5, "feuer_radius": 3.2},
+	"bumerang": {"name": "Bumerang", "beschreibung": "Wirft etwas drehend nach vorne, das wie ein Bumerang zurückkommt und auf dem Hin- und Rückweg trifft.",
+		"schaden": 900, "reichweite": 9.0},
 	"verwandeln": {"name": "Verwandlung", "beschreibung": "Verwandelt sich für ein paar Sekunden in ein rasend schnelles Tier, das zubeißt.",
 		"tier": "schwein", "dauer": 7.0, "biss_schaden": 650, "tempo_bonus": 1.2},
 	"co2_wolke": {"name": "CO₂-Wolke", "beschreibung": "Eine dicke CO₂-Wolke hüllt den Werfer ein und wandert mit: Gegner darin nehmen Schaden und werden langsamer. Selten wird die Map zur Wüste.",
@@ -181,6 +183,17 @@ static func super_ausfuehren(k: Kaempfer, s: Dictionary, richtung: Vector3, ziel
 					g.verstummt_von = k
 					if g.ist_spieler and arena.hud and arena.hud.has_method("stille_warnung"):
 						arena.hud.stille_warnung(d)
+		"bumerang":
+			var b := Bumerang.new()
+			b.besitzer = k
+			b.schaden = schaden
+			b.reichweite = rw
+			b.richtung = (ziel - k.global_position).normalized() if (ziel - k.global_position).length() > 0.3 else richtung
+			b.richtung.y = 0
+			arena.add_child(b)
+			b.global_position = k.global_position + Vector3(0, 1.0, 0)
+			if s.has("hose_darunter"):
+				k.hose_faerben(Color.html(s["hose_darunter"]))
 		"verwandeln":
 			var biss := {"typ": "nahkampf", "name": "Biss", "schaden": float(s.get("biss_schaden", 650)),
 				"reichweite": float(s.get("biss_reichweite", 1.7)), "nachladen": 0.6, "farbe": s.get("farbe", "#FF8FB8"),
@@ -688,3 +701,179 @@ class Schwein extends Node3D:
 		_schwanz.rotation.z = sin(_t * 14.0) * 0.6
 		if k and k.get("modell"):
 			rotation.y = k.modell.rotation.y
+
+
+
+## Skinny-Jeans als 3D-Modell (Bumerang von Max)
+static func jeans_modell() -> Node3D:
+	var j := Node3D.new()
+	var blau := Toon.farbig(Color("#3E5F94"), 0.03)
+	var bund := MeshInstance3D.new()
+	var bb := BoxMesh.new()
+	bb.size = Vector3(0.62, 0.16, 0.14)
+	bund.mesh = bb
+	bund.material_override = blau
+	j.add_child(bund)
+	var knopf := MeshInstance3D.new()
+	var kk := SphereMesh.new()
+	kk.radius = 0.035
+	kk.height = 0.05
+	knopf.mesh = kk
+	knopf.material_override = Toon.farbig(Color("#D9B44A"), 0.0, 0.3)
+	knopf.position = Vector3(0, 0, 0.08)
+	j.add_child(knopf)
+	for sx in [-1, 1]:
+		var bein := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.13
+		c.bottom_radius = 0.08   # extrem eng (skinny)
+		c.height = 0.95
+		bein.mesh = c
+		bein.material_override = blau
+		bein.position = Vector3(sx * 0.17, -0.55, 0)
+		bein.rotation.z = sx * 0.12
+		j.add_child(bein)
+		var naht := MeshInstance3D.new()
+		var nc := CylinderMesh.new()
+		nc.top_radius = 0.015
+		nc.bottom_radius = 0.015
+		nc.height = 0.9
+		naht.mesh = nc
+		naht.material_override = Toon.farbig(Color("#E3B86B"), 0.0)
+		naht.position = Vector3(sx * 0.17 + sx * 0.11, -0.55, 0)
+		naht.rotation.z = sx * 0.12
+		j.add_child(naht)
+	return j
+
+
+## Jeans-Bumerang: fliegt drehend nach vorn, kehrt um und kommt zum Werfer zurück.
+class Bumerang extends Node3D:
+	var besitzer: Kaempfer
+	var schaden := 900.0
+	var reichweite := 9.0
+	var richtung := Vector3.FORWARD
+	var tempo := 15.0
+	var _weg := 0.0
+	var _zurueck := false
+	var _getroffen_hin: Array = []
+	var _getroffen_rueck: Array = []
+	var _modell: Node3D
+
+	func _ready() -> void:
+		_modell = Faehigkeiten.jeans_modell()
+		_modell.scale = Vector3.ONE * 1.2
+		add_child(_modell)
+		var l := Label3D.new()
+		l.text = "SKINNY!"
+		l.font = Effekte.SCHRIFT
+		l.font_size = 70
+		l.pixel_size = 0.008
+		l.outline_size = 14
+		l.modulate = Color("#9CC4FF")
+		l.outline_modulate = Color("#1B2A4A")
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.position.y = 1.0
+		add_child(l)
+
+	func _physics_process(delta: float) -> void:
+		if besitzer == null or not is_instance_valid(besitzer) or besitzer.tot:
+			_ende()
+			return
+		_modell.rotation.y += delta * 18.0
+		var ziel_rueck: Vector3 = besitzer.global_position + Vector3(0, 1.0, 0)
+		if not _zurueck:
+			global_position += richtung * tempo * delta
+			_weg += tempo * delta
+			if _weg >= reichweite:
+				_zurueck = true
+		else:
+			var zu := ziel_rueck - global_position
+			if zu.length() < 0.8:
+				_ende()
+				return
+			global_position += zu.normalized() * tempo * 1.15 * delta
+		var liste := _getroffen_rueck if _zurueck else _getroffen_hin
+		for g in besitzer.arena.gegner_von(besitzer.team):
+			if g in liste:
+				continue
+			var d := Vector2(g.global_position.x - global_position.x, g.global_position.z - global_position.z)
+			if d.length() < 1.1 + g.trefferradius() * 0.5:
+				liste.append(g)
+				g.schaden_nehmen(schaden, besitzer, richtung * 4.0)
+				Effekte.treffer(besitzer.arena, global_position, Color("#3E5F94"))
+
+	func _ende() -> void:
+		if besitzer and is_instance_valid(besitzer):
+			besitzer.hose_faerben(null)
+		queue_free()
+
+
+## Fachverwarnung: schriftliche Verwarnung, kreist um Max und schadet Gegnern, die sie berührt.
+class Fachverwarnung extends Node3D:
+	var besitzer: Kaempfer
+	var radius := 1.9
+	var dauer := 7.0
+	var schaden := 200.0
+	var winkel := 0.0
+	var _t := 0.0
+	var _cooldown := {}
+	var _blatt: Node3D
+
+	func auffrischen() -> void:
+		_t = 0.0
+
+	func _ready() -> void:
+		_blatt = Node3D.new()
+		add_child(_blatt)
+		var papier := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3(0.42, 0.56, 0.02)
+		papier.mesh = b
+		papier.material_override = Toon.farbig(Color("#FBF8F0"), 0.02)
+		_blatt.add_child(papier)
+		var kopf := MeshInstance3D.new()
+		var kb := BoxMesh.new()
+		kb.size = Vector3(0.42, 0.1, 0.025)
+		kopf.mesh = kb
+		kopf.material_override = Toon.farbig(Color("#E63946"), 0.0)
+		kopf.position.y = 0.23
+		_blatt.add_child(kopf)
+		for i in 4:
+			var zeile := MeshInstance3D.new()
+			var z := BoxMesh.new()
+			z.size = Vector3(0.3 - (i % 2) * 0.08, 0.02, 0.025)
+			zeile.mesh = z
+			zeile.material_override = Toon.farbig(Color("#9AA3B5"), 0.0)
+			zeile.position = Vector3(-0.02, 0.1 - i * 0.08, 0)
+			_blatt.add_child(zeile)
+		var l := Label3D.new()
+		l.text = "FACHVERWARNUNG"
+		l.font = Effekte.SCHRIFT
+		l.font_size = 40
+		l.pixel_size = 0.006
+		l.outline_size = 10
+		l.modulate = Color("#FFFFFF")
+		l.outline_modulate = Color("#9B1C24")
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.position.y = 0.48
+		add_child(l)
+		scale = Vector3.ONE * 0.01
+		create_tween().tween_property(self, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK)
+
+	func _physics_process(delta: float) -> void:
+		_t += delta
+		if besitzer == null or not is_instance_valid(besitzer) or besitzer.tot or _t > dauer:
+			queue_free()
+			return
+		winkel += delta * 2.4
+		global_position = besitzer.global_position + Vector3(cos(winkel) * radius, 1.1 + sin(_t * 4.0) * 0.1, sin(winkel) * radius)
+		_blatt.rotation.y = -winkel + PI / 2
+		_blatt.rotation.z = sin(_t * 6.0) * 0.2
+		if _t > dauer - 0.6:
+			visible = int(_t * 10) % 2 == 0    # blinkt kurz vor dem Verschwinden
+		for g in besitzer.arena.gegner_von(besitzer.team):
+			var d := Vector2(g.global_position.x - global_position.x, g.global_position.z - global_position.z)
+			if d.length() < 0.55 + g.trefferradius() and besitzer.zeit() >= float(_cooldown.get(g, 0.0)):
+				_cooldown[g] = besitzer.zeit() + 0.6
+				g.schaden_nehmen(schaden, besitzer, Vector3.ZERO, 0.3)
+				Effekte.treffer(besitzer.arena, global_position, Color("#E63946"))

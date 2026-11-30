@@ -53,6 +53,8 @@ func _ready() -> void:
 		var form := _modell_bauen(modell)
 		add_child(form)
 		_drehung = Vector3(randf_range(6, 10), randf_range(-4, 4), 0)
+		if modell == "ki_logo":
+			_drehung = Vector3(0, 0, 14.0)
 		if not ist_wurf and richtung.length() > 0.01:
 			look_at(global_position + richtung, Vector3.UP)
 		return
@@ -156,6 +158,8 @@ func _physics_process(delta: float) -> void:
 		var d := Vector2(naechster.x - p.x, naechster.z - p.z).length()
 		if d < radius + k.trefferradius():
 			k.schaden_nehmen(schaden, quelle, richtung * 2.0)
+			if is_instance_valid(quelle) and quelle.has_method("treffer_gelandet"):
+				quelle.treffer_gelandet(k)
 			if effekt.has("dauer"):
 				k.effekt_setzen("langsam", float(effekt["dauer"]), float(effekt.get("faktor", 0.6)))
 				if effekt.get("muede", false):
@@ -265,6 +269,24 @@ func _modell_bauen(art: String) -> Node3D:
 				fl3.height = 0.35 + i * 0.1
 				var flamme := _teil(form, fl3, Color("#FFB703") if i == 1 else Color("#FF5A1F"), Vector3(0.04 * (i - 1), 0.85 + i * 0.05, 0))
 				flamme.material_override = Toon.farbig(Color("#FFB703") if i == 1 else Color("#FF5A1F"), 0.0, 1.4)
+		"ki_logo":
+			# stilisiertes KI-Chat-Logo: weiße verschlungene Schleifen auf grüner Scheibe (dreht sich im Flug)
+			var scheibe := CylinderMesh.new()
+			scheibe.top_radius = 0.3
+			scheibe.bottom_radius = 0.3
+			scheibe.height = 0.06
+			var sch := _teil(form, scheibe, Color("#19A37F"), Vector3.ZERO)
+			sch.rotation.x = PI / 2
+			for i in 6:
+				var w := TAU * i / 6.0
+				var schl := TorusMesh.new()
+				schl.inner_radius = 0.07
+				schl.outer_radius = 0.105
+				var t := _teil(form, schl, Color("#FFFFFF"), Vector3(cos(w) * 0.12, sin(w) * 0.12, 0.04))
+				t.rotation = Vector3(PI / 2, 0, w)
+				t.scale = Vector3(1.0, 1.0, 1.7)
+		"jeans":
+			form.add_child(Faehigkeiten.jeans_modell())
 		"wolke":
 			# kleine giftige Regenwolke mit Tropfen
 			for b in [[0, 0.05, 0, 0.2], [-0.17, 0, 0.02, 0.15], [0.17, 0, -0.02, 0.15], [0.05, 0.13, 0.05, 0.13]]:

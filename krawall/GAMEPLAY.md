@@ -111,6 +111,13 @@ angreifend (rot).
 Eigene Lehrer kommen nach `spiel/lehrer/<id>/charakter.json` (Format wie bei Kämpfern, zusätzlich
 `"lehrer": {"anzahl", "raeume", "sicht", "sichtwinkel", "beute_heilung"}`).
 
+## Spielbare Kämpfer (echte Personen)
+| Kämpfer | Seltenheit | Angriff | Ulti | Besonderes |
+|---|---|---|---|---|
+| **Max** | Selten | **ChatGPT**: schießt KI-Logos. Jeder Treffer bringt eine **Fachverwarnung**, die um ihn kreist und Lehrern schadet (max. 3, je 7 s) | **SKINNY JEANS!**: zieht die extrem engen Skinny-Jeans aus (Sporthose darunter) und wirft sie drehend wie einen Bumerang, trifft hin und zurück | **Erzfeind Herr Koch**: geht bei Max sofort in den Rage-Modus (2,2× Schaden, schneller) |
+
+Erzfeinde werden in der Kämpfer-Datei eingetragen: `"erzfeinde": {"<lehrer-id>": {"faktor": 2.2, "tempo": 0.3, "text": "…"}}`.
+
 ## Die vier Fähigkeiten jedes Kämpfers
 
 | | Wie | Steuerung (PC) |

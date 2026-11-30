@@ -69,9 +69,25 @@ func _zu(neu: String) -> void:
 	zustand = neu
 	_zustand_seit = zeit()
 	einrasten = Vector3.INF
+	if neu == "angriff":
+		_erzfeind_pruefen()
 	if neu != "alltag":
 		pose_setzen("")
 		_platz = {}
+
+
+## Erzfeinde: Manche Spielfiguren machen bestimmte Lehrer rasend (z. B. Max -> Herr Koch).
+## In der Figur: "erzfeinde": {"<lehrer-id>": {"faktor": 2.0, "text": "RAGE!"}}
+func _erzfeind_pruefen() -> void:
+	var sp: Kaempfer = arena.spieler
+	if sp == null or hat_effekt("zorn"):
+		return
+	var e: Dictionary = sp.daten.get("erzfeinde", {}).get(str(daten.get("id", "")), {})
+	if e.is_empty():
+		return
+	effekt_setzen("zorn", 9999.0, float(e.get("faktor", 2.0)))
+	effekt_setzen("turbo", 9999.0, float(e.get("tempo", 0.25)))
+	Effekte.ruf(self, str(e.get("text", "RAGE!")), Color("#FF3B30"))
 
 
 # ---------------------------------------------------------------- Hauptschleife (aus Kaempfer._physics_process)

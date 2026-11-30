@@ -573,6 +573,30 @@ class Figur:
             torus("kragen", Vector((0, 0.0, self.hals_z - 0.04)), 0.085 * bau, 0.022, m["oberteil2"], "chest",
                   normale=(0, 0.12, 1))
 
+        # Brustaufdruck: grüner Kreis + zwei "Schriftzeilen" (ohne echtes Logo), optional kleines Wappen
+        if a["oberteil"].get("brustdruck"):
+            dm = material("fein_brustdruck", a["oberteil"]["brustdruck"])
+            zd = self.huefte_z + (self.brust_z - self.huefte_z) * 0.72
+            b0 = bau / 0.82
+            yk = self.rumpf_y(zd) - 0.006
+            ellipsoid("druck_kreis", Vector((-0.085 * b0, yk + 0.004, zd + 0.01)), (0.032, 0.006, 0.032), dm, "spine", segs=20, ringe=10)
+            rundbox("druck_zeile", Vector((0.03 * b0, self.rumpf_y(zd + 0.012) - 0.005, zd + 0.012)), (0.15 * b0, 0.01, 0.03), dm, "spine", rundung=0.4)
+            rundbox("druck_zeile2", Vector((-0.005 * b0, self.rumpf_y(zd - 0.04) - 0.016, zd - 0.04)), (0.2 * b0, 0.01, 0.014), dm, "spine", rundung=0.4)
+        if a["oberteil"].get("wappen"):
+            wm = material("fein_wappen", a["oberteil"]["wappen"])
+            zw = self.brust_z + 0.02
+            rundbox("wappen", Vector((0.1 * bau / 0.82, self.rumpf_y(zw) - 0.004, zw)), (0.045, 0.01, 0.055), wm, "chest", rundung=0.35)
+
+        # V-Kragen (z. B. Fußballtrikot) in Farbe 2
+        if a["oberteil"].get("v_kragen"):
+            km2 = material("vkragen", a["oberteil"]["farbe2"])
+            for sx in (1, -1):
+                hinten = Vector((sx * 0.06 * bau, 0.05, self.hals_z + 0.005))
+                oben = Vector((sx * 0.09 * bau, self.rumpf_y(self.hals_z - 0.02) + 0.02, self.hals_z - 0.01))
+                unten = Vector((0, self.rumpf_y(self.hals_z - 0.1) - 0.006, self.hals_z - 0.1))
+                mitte = (oben + unten) / 2 + Vector((sx * 0.015, -0.006, 0))
+                rohr("vkragen", [hinten, oben, mitte, unten], [0.026, 0.028, 0.026, 0.02], km2, "chest", abflachen=0.55)
+
         # Streifen unten am Oberteil (Bündchen)
         torus("buendchen", Vector((0, 0, self.huefte_z + 0.07)), 0.175 * bau, 0.03,
               m["oberteil2"] if stil != "tshirt" else ober, "spine", normale=(0, 0, 1), skal=(1.12, 0.86))
@@ -611,6 +635,8 @@ class Figur:
             knie = Vector((x * 1.03, 0, self.knie_z))
             fuss = Vector((x * 1.05, 0, 0.11))
             bd = (1.18 if self.comic else 1.0) * (1.2 if a["koerperbau"] == "rundlich" else 1.0)
+            if a["hose"].get("eng"):
+                bd *= 0.74   # extrem enge Skinny-Jeans
             kapsel(f"oberschenkel.{seite}", knie, oben, 0.085 * bau * bd, hose, f"thigh.{seite}", r2=0.095 * bau * bd)
             unter_mat = hose if a["hose"]["stil"] == "lang" else m["haut"]
             kapsel(f"unterschenkel.{seite}", fuss, knie, 0.07 * bau * bd, unter_mat, f"shin.{seite}", r2=0.08 * bau * bd)
@@ -618,8 +644,8 @@ class Figur:
                 torus(f"hosensaum.{seite}", knie + Vector((0, 0, 0.06)), 0.085 * bau, 0.025, hose, f"thigh.{seite}",
                       normale=(0, 0, 1))
             else:
-                torus(f"hosensaum.{seite}", fuss + Vector((0, 0, 0.04)), 0.075 * bau, 0.02, hose, f"shin.{seite}",
-                      normale=(0, 0, 1))
+                torus(f"hosensaum.{seite}", fuss + Vector((0, 0, 0.04)), 0.075 * bau * (0.72 if a["hose"].get("eng") else 1.0),
+                      0.02, hose, f"shin.{seite}", normale=(0, 0, 1))
             # Schuh: runder Sneaker
             schuh_m = Vector((x * 1.05, -0.045, 0.075))
             ellipsoid(f"schuh.{seite}", schuh_m, (0.105 * bau, 0.17, 0.085), m["schuh"], f"foot.{seite}",
@@ -819,8 +845,8 @@ class Figur:
         # Mund
         mund = a["mund"]
         pts = []
-        breite = {"laecheln": 0.24, "grinsen": 0.30, "neutral": 0.18, "frech": 0.22, "lachen": 0.34, "grimmig": 0.22}[mund]
-        kurve = {"laecheln": 0.10, "grinsen": 0.12, "neutral": 0.0, "frech": 0.06, "lachen": 0.14, "grimmig": -0.09}[mund]
+        breite = {"laecheln": 0.24, "grinsen": 0.30, "neutral": 0.18, "frech": 0.22, "lachen": 0.34, "grimmig": 0.22, "dezent": 0.15}[mund]
+        kurve = {"laecheln": 0.10, "grinsen": 0.12, "neutral": 0.0, "frech": 0.06, "lachen": 0.14, "grimmig": -0.09, "dezent": 0.045}[mund]
         n = 7
         for i in range(n):
             t = i / (n - 1) * 2 - 1  # -1..1
@@ -829,7 +855,7 @@ class Figur:
             if mund == "frech":
                 z += 0.05 * max(t, 0)
             pts.append(self.kopf_punkt(x, z, raus=0.004)[0])
-        dicke = 0.017
+        dicke = 0.017 if mund != "dezent" else 0.011
         if mund == "lachen":
             # breites D-Lachen: oben gerade Zahnreihe, unten runder Bogen, Mundwinkel hoch
             pm, rotm = self.auf_kopf(0.0, -0.47, raus=-0.010)
@@ -930,6 +956,40 @@ class Figur:
                    haarlinie(math.radians(48), math.radians(84), math.radians(112), math.radians(14)), dicke=0.016,
                    versatz=lambda phi, a_: (0.025 + 0.13 * max(0.0, math.cos(phi)) ** 2)
                    * math.sin(min(a_ / math.radians(50), 1.0) * math.pi) ** 0.7)
+            return
+
+        if stil == "wuschel":
+            # verstrubbelte Jugendfrisur: weiche Strähnen, oben nach oben, vorne etwas Pony
+            import random as _rnd
+            zr = _rnd.Random(7)
+            hm2 = m["haare2"]
+            schale("haare", km, (kr.x * 1.015, kr.y * 1.015, kr.z * 1.015), hm, "head",
+                   haarlinie(math.radians(42), math.radians(86), math.radians(112), math.radians(18)), dicke=0.02,
+                   versatz=lambda phi, a_: 0.045 * math.sin(min(a_ / math.radians(60), 1.0) * math.pi) ** 0.6)
+            for i in range(30):
+                alpha = math.radians(zr.uniform(0, 78))
+                phi = zr.uniform(0, math.tau)
+                vorne_ = math.cos(phi)
+                if vorne_ > 0.55 and alpha > math.radians(40):
+                    continue    # Stirn bleibt für den Pony
+                d = Vector((math.sin(alpha) * math.sin(phi), -math.sin(alpha) * math.cos(phi), math.cos(alpha)))
+                basis = km + Vector((d.x * R[0] * 0.97, d.y * R[1] * 0.97, d.z * R[2] * 0.97))
+                rich = (d + Vector((0, 0.15, 0.55)) + Vector((zr.uniform(-.45, .45), zr.uniform(-.45, .45), zr.uniform(0, .3)))).normalized()
+                lang_ = zr.uniform(0.06, 0.12) * (1.15 if alpha < math.radians(35) else 0.8)
+                knick = Vector((zr.uniform(-0.03, 0.03), zr.uniform(-0.02, 0.03), zr.uniform(-0.01, 0.02)))
+                rohr("strähne", [basis - d * 0.02, basis + rich * lang_ * 0.55 + knick, basis + rich * lang_ + knick * 1.6],
+                     [0.068, 0.05, 0.012], hm if i % 3 else hm2, "head", abflachen=0.5)
+            # Pony: fällt leicht schräg in die Stirn, lässt die Augen frei
+            for j, x in enumerate((-0.5, -0.3, -0.1, 0.1, 0.3, 0.48)):
+                bahn = [(x * 0.9, 0.86), (x + 0.07, 0.72), (x + 0.13, 0.58)]
+                pkt = [self.kopf_punkt(max(min(xx, 0.95), -0.95), zz, raus=0.06 - 0.012 * k)[0] for k, (xx, zz) in enumerate(bahn)]
+                rohr("pony", pkt, [0.07, 0.055, 0.014], hm if j % 2 else hm2, "head", abflachen=0.45)
+            # seitlich über den Ohren ein paar Strähnen
+            for sx in (1, -1):
+                for k in range(3):
+                    a1, _ = self.kopf_punkt(sx * (0.8 + 0.04 * k), 0.55 - 0.08 * k, raus=0.03)
+                    a2, _ = self.kopf_punkt(sx * (0.9 + 0.02 * k), 0.3 - 0.08 * k, raus=0.045)
+                    rohr("seitensträhne", [a1, a2], [0.04, 0.012], hm, "head", abflachen=0.5)
             return
 
         if stil in ("kurz", "stachel", "seitenscheitel", "iro", "locken", "lang", "zopf", "dutt"):
