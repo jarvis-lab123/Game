@@ -29,7 +29,22 @@ var zerstoert_waende := false
 var _blase: Node3D
 
 
+var _logo: Sprite3D
+
+
 func _ready() -> void:
+	if modell == "ki_logo":
+		# ChatGPT-Logo als flaches Bild, das immer zur Kamera zeigt und sich wie ein Rad dreht
+		_blase = Node3D.new()
+		add_child(_blase)
+		_logo = Sprite3D.new()
+		_logo.texture = preload("res://bilder/ki_logo.png")
+		_logo.pixel_size = 0.0019
+		_logo.shaded = false
+		_logo.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		_blase.add_child(_logo)
+		_blase_ausrichten()
+		return
 	if modell == "sprechblase":
 		_sprechblase_bauen()
 		return
@@ -129,6 +144,8 @@ func _blase_ausrichten() -> void:
 func _physics_process(delta: float) -> void:
 	if _blase:
 		_blase_ausrichten()
+	if _logo:
+		_logo.rotation.z -= delta * 12.0
 	if ist_wurf:
 		_t += delta
 		var f := clampf(_t / dauer, 0.0, 1.0)
