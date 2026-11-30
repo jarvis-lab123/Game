@@ -843,7 +843,7 @@ func _lehrer_erzeugen() -> void:
 			l.ulti_sekunden = float(l.daten.get("lehrer", {}).get("ulti_sekunden", regeln.get("lehrer_ulti_sekunden", 35.0)))
 			l.ulti_mindestpause = float(regeln.get("lehrer_ulti_mindestpause", 20.0))
 			l.ulti_ladung_faktor = float(regeln.get("lehrer_ulti_ladung", 0.5))
-			var fp: Array = regeln.get("lehrer_feuerpause", [0.9, 1.6])
+			var fp: Array = info.get("feuerpause", regeln.get("lehrer_feuerpause", [0.9, 1.6]))
 			l.ki_feuerpause = Vector2(float(fp[0]), float(fp[1]))
 			# eigener Raum: bevorzugt passend zu "raeume", jeder Raum nur einmal vergeben
 			l.heimraum = _heimraum_vergeben(info.get("raeume", []))

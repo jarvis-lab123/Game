@@ -441,7 +441,7 @@ class Zone extends Node3D:
 		z.radial_segments = 40
 		_scheibe.mesh = z
 		var c := farbe
-		c.a = 0.4
+		c.a = 0.62 if art == "regen" else 0.4
 		_scheibe.material_override = Toon.unschattiert(c, true)
 		_scheibe.position.y = 0.04
 		add_child(_scheibe)
@@ -483,29 +483,29 @@ class Zone extends Node3D:
 		if art == "regen":
 			# grünliche Wolke schwebt über der Stelle, giftiger Regen fällt
 			var wolke := Node3D.new()
-			wolke.position.y = 3.0
+			wolke.position.y = 2.9
 			add_child(wolke)
 			for i in 9:
 				var w := TAU * i / 9.0
 				var b := MeshInstance3D.new()
 				var kb := SphereMesh.new()
-				kb.radius = randf_range(0.45, 0.75) * radius / 1.6
+				kb.radius = randf_range(0.32, 0.52) * radius / 1.6
 				kb.height = kb.radius * 2.0
 				b.mesh = kb
-				b.material_override = Toon.farbig(Color("#5F6E5A") if i % 2 else Color("#71806A"), 0.02)
+				b.material_override = Toon.farbig(Color("#3F5A3A") if i % 2 else Color("#56724D"), 0.04, 0.1)
 				b.position = Vector3(cos(w) * radius * 0.55, randf_range(-0.15, 0.25), sin(w) * radius * 0.55)
 				wolke.add_child(b)
 			for i in 22:
 				var d := MeshInstance3D.new()
 				var tz := CylinderMesh.new()
-				tz.top_radius = 0.04
-				tz.bottom_radius = 0.04
-				tz.height = 0.3
+				tz.top_radius = 0.06
+				tz.bottom_radius = 0.06
+				tz.height = 0.42
 				d.mesh = tz
-				d.material_override = Toon.farbig(Color("#9DFF6A"), 0.0, 0.9)
+				d.material_override = Toon.farbig(Color("#B6FF4A"), 0.0, 1.4)
 				var w2 := randf() * TAU
 				var rr := sqrt(randf()) * radius * 0.85
-				d.position = Vector3(cos(w2) * rr, randf_range(0.1, 2.7), sin(w2) * rr)
+				d.position = Vector3(cos(w2) * rr, randf_range(0.1, 2.6), sin(w2) * rr)
 				add_child(d)
 				_tropfen.append(d)
 		if art == "laber":
@@ -574,7 +574,7 @@ class Zone extends Node3D:
 		for d in _tropfen:
 			d.position.y -= delta * 7.0
 			if d.position.y < 0.05:
-				d.position.y = 2.7
+				d.position.y = 2.6
 		if art == "co2" or art == "laber":
 			for b in get_children():
 				if b.has_meta("basis"):

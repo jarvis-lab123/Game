@@ -11,7 +11,7 @@
     "name": "Giftregen",
     "schaden": 260,
     "reichweite": 8.5,
-    "nachladen": 1.5,
+    "nachladen": 2.6,
     "radius": 1.8,
     "farbe": "#9DFF6A",
     "geschoss_modell": "wolke",
@@ -42,7 +42,11 @@
       "bibliothek"
     ],
     "sicht": 9.5,
-    "sichtwinkel": 115
+    "sichtwinkel": 115,
+    "feuerpause": [
+      1.9,
+      2.8
+    ]
   },
   "aussehen": {
     "proportionen": "comic",
