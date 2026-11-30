@@ -180,7 +180,7 @@ func _kopfleiste() -> void:
 func _hinweise() -> void:
 	if DisplayServer.is_touchscreen_available():
 		return
-	var h := _label("WASD laufen  ·  LEERTASTE Angriff  ·  E Ulti  ·  F Gadget  ·  Esc Pause", 24, Color.WHITE, 7)
+	var h := _label("WASD laufen  ·  LEERTASTE Angriff  ·  E Ulti  ·  F Gadget  ·  V Ansicht  ·  Esc Pause", 24, Color.WHITE, 7)
 	h.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	h.position = Vector2(-560, -40)
 	h.size = Vector2(1120, 30)
@@ -325,15 +325,21 @@ func raum_anzeigen(name: String) -> void:
 ## Minikarte: Räume, du (grün), entdeckende Lehrer (gelb ?) und angreifende Lehrer (rot)
 func _karte_zeichnen() -> void:
 	var sch: Schule = arena
-	var sk := _karte.size.x / Schule.BREITE
+	var sk := minf(290.0 / sch.karte_b, 203.0 / sch.karte_t)
+	var gr := Vector2(sch.karte_b, sch.karte_t) * sk
+	if _karte.offset_right != -24.0 or absf(_karte.offset_left + 24.0 + gr.x) > 0.5:
+		_karte.offset_left = -24.0 - gr.x
+		_karte.offset_right = -24.0
+		_karte.offset_top = 90.0
+		_karte.offset_bottom = 90.0 + gr.y
 	_karte.draw_rect(Rect2(Vector2(-6, -6), _karte.size + Vector2(12, 12)), DUNKEL)
-	for r in Schule.RAEUME:
+	for r in sch.RAEUME:
 		var a: Array = r["r"]
 		var rect := Rect2(Vector2(a[0], a[1]) * sk, Vector2(a[2] - a[0], a[3] - a[1]) * sk)
 		_karte.draw_rect(rect, Color.html(r["boden"][0]).darkened(0.1))
 		_karte.draw_rect(rect, DUNKEL, false, 1.5)
 	var plan_von := func(p: Vector3) -> Vector2:
-		var q := p - Schule.URSPRUNG
+		var q := p - sch.ursprung
 		return Vector2(q.x, q.z) * sk
 	for l in sch.lehrer_liste:
 		if l.tot:
@@ -438,14 +444,27 @@ func _leisten_zeichnen() -> void:
 	if arena == null or arena.kamera() == null:
 		return
 	var cam := arena.kamera()
+	var ego: bool = arena.ego_ansicht
 	for k in arena.kaempfer:
 		var kk: Kaempfer = k
-		if kk.tot or not kk.modell.visible:
+		if kk.tot:
 			continue
-		var welt := kk.global_position + Vector3(0, kk.kopf_hoehe(), 0)
-		if cam.is_position_behind(welt):
-			continue
-		var p := cam.unproject_position(welt)
+		var p: Vector2
+		if ego and kk.ist_spieler:
+			# eigener Balken in der Ego-Perspektive fest unten in der Mitte
+			p = Vector2(_leisten.size.x / 2.0, _leisten.size.y - 120.0)
+		else:
+			if not kk.modell.visible:
+				continue
+			var welt := kk.global_position + Vector3(0, kk.kopf_hoehe(), 0)
+			if cam.is_position_behind(welt):
+				continue
+			if ego:
+				# keine Namen durch Wände hindurch
+				var q := PhysicsRayQueryParameters3D.create(cam.global_position, welt - Vector3(0, 0.4, 0), 1)
+				if not arena.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+					continue
+			p = cam.unproject_position(welt)
 		var b := 112.0
 		var h := 20.0
 		var farbe := GRUEN if kk.ist_spieler else (BLAU if kk.team == 0 else ROT)

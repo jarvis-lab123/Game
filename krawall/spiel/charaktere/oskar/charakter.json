@@ -1,0 +1,115 @@
+{
+  "id": "oskar",
+  "name": "Oskar",
+  "titel": "Der Schüler",
+  "beschreibung": "Ganz normaler Schüler mit Trainingsjacke und Brustbeutel. Wirft mit Stiften – und wenn's ernst wird, gleich mit drei riesigen.",
+  "werte": {
+    "leben": 3800,
+    "tempo": 1.0
+  },
+  "angriff": {
+    "typ": "schuss",
+    "name": "Stiftwurf",
+    "schaden": 1300,
+    "projektile": 1,
+    "streuung": 0,
+    "reichweite": 7.5,
+    "projektil_tempo": 18,
+    "nachladen": 1.2,
+    "farbe": "#2E6BE6",
+    "geschoss_modell": "stift"
+  },
+  "super": {
+    "typ": "stifte",
+    "name": "Dreifach-Stift",
+    "schaden": 1300,
+    "anzahl": 3,
+    "winkel": 22,
+    "reichweite": 9.0,
+    "ladung_pro_treffer": 0.2,
+    "farbe": "#2E6BE6"
+  },
+  "aussehen": {
+    "proportionen": "comic",
+    "hautfarbe": "#F1C7A8",
+    "koerperbau": "schmal",
+    "groesse": 0.93,
+    "kopfform": "schmal",
+    "kopfgroesse": 1.0,
+    "wangenroete": true,
+    "wangenfarbe": "#EDB09C",
+    "augen": {
+      "farbe": "#7A93A8",
+      "groesse": 0.85,
+      "abstand": 1.0,
+      "form": "mandel"
+    },
+    "augenbrauen": {
+      "dicke": 0.85,
+      "winkel": 0,
+      "farbe": "#A88552"
+    },
+    "nase": "gerade",
+    "mund": "neutral",
+    "ohren": 1.0,
+    "haare": {
+      "stil": "seitenpony",
+      "farbe": "#D8B36E",
+      "richtung": "links",
+      "pony_ende": 0.43,
+      "mullet": true,
+      "spikes": 14,
+      "seed": 7,
+      "mullet_laenge": 0.65
+    },
+    "bart": {
+      "stil": "keiner"
+    },
+    "oberteil": {
+      "stil": "trainingsjacke",
+      "farbe": "#1C1C22",
+      "farbe2": "#1C1C22",
+      "panel": "#F0F0EC",
+      "paspel": "#C9DB6B",
+      "zipper": "#3A3A42"
+    },
+    "brustbeutel": {
+      "an": true,
+      "farbe": "#16161A",
+      "kordel": "#1E1E24"
+    },
+    "hose": {
+      "stil": "lang",
+      "farbe": "#7F9FC4"
+    },
+    "schuhe": {
+      "farbe": "#F4F4F4",
+      "sohle": "#D9DEE8"
+    },
+    "waffe": {
+      "stil": "stift",
+      "farbe": "#2E6BE6",
+      "farbe2": "#1B1424"
+    },
+    "feines_gesicht": true,
+    "mundfarbe": "#B9706B"
+  },
+  "seltenheit": "gewoehnlich",
+  "start": true,
+  "gadgets": [
+    {
+      "typ": "turbo"
+    },
+    {
+      "typ": "sprung"
+    }
+  ],
+  "passive": [
+    {
+      "typ": "schnelllader"
+    },
+    {
+      "typ": "flink"
+    }
+  ]
+}

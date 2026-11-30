@@ -27,6 +27,7 @@ from mathutils import Matrix, Vector
 # ---------------------------------------------------------------- Standardwerte
 STANDARD_AUSSEHEN = {
     "proportionen": "comic",         # comic (erwachsen, ca. 6 Köpfe groß) | chibi (großer Kopf, kindlich)
+    "feines_gesicht": True,          # Augen/Nase/Mund ohne dicke Comic-Umrisse (wirkt viel natürlicher)
     "hautfarbe": "#F2C29B",
     "koerperbau": "normal",          # schmal | normal | kraeftig
     "groesse": 1.0,                   # 0.85 – 1.15
@@ -363,19 +364,21 @@ class Figur:
             au["groesse"] = au.get("groesse", 1.0) * 0.72
             au["abstand"] = au.get("abstand", 1.0) * 0.95
 
+        fg = "fein_" if a.get("feines_gesicht") else ""
         self.m = {
+            "haut_fein": material(fg + "haut_gesicht" if fg else "haut", a["hautfarbe"], rau=0.55),
             "haut": material("haut", a["hautfarbe"], rau=0.55),
-            "haut_dunkel": material("haut_dunkel", abdunkeln(a["hautfarbe"], 0.82), rau=0.6),
-            "wange": material("wange", a.get("wangenfarbe", "#F0857A"), rau=0.7),
-            "weiss": material("augenweiss", "#FFFFFF", rau=0.3),
-            "iris": material("iris", a["augen"]["farbe"], glanz=True),
-            "pupille": material("pupille", "#111111", glanz=True),
-            "glanzpunkt": material("glanzpunkt", "#FFFFFF", leuchten=True),
-            "mund": material("mund", "#5A1E1E", rau=0.5),
-            "zaehne": material("zaehne", "#FFFFFF", rau=0.4),
+            "haut_dunkel": material(fg + "haut_dunkel", abdunkeln(a["hautfarbe"], 0.82), rau=0.6),
+            "wange": material(fg + "wange", a.get("wangenfarbe", "#F0857A"), rau=0.7),
+            "weiss": material(fg + "augenweiss", "#FFFFFF", rau=0.3),
+            "iris": material(fg + "iris", a["augen"]["farbe"], glanz=True),
+            "pupille": material(fg + "pupille", "#111111", glanz=True),
+            "glanzpunkt": material(fg + "glanzpunkt", "#FFFFFF", leuchten=True),
+            "mund": material(fg + "mund", a.get("mundfarbe", "#5A1E1E"), rau=0.5),
+            "zaehne": material(fg + "zaehne", "#FFFFFF", rau=0.4),
             "haare": material("haare", a["haare"]["farbe"], rau=0.5),
             "haare2": material("haare2", a["haare"].get("farbe2") or a["haare"]["farbe"], rau=0.5),
-            "brauen": material("brauen", a["augenbrauen"]["farbe"] or abdunkeln(a["haare"]["farbe"], 0.85), rau=0.6),
+            "brauen": material(fg + "brauen", a["augenbrauen"]["farbe"] or abdunkeln(a["haare"]["farbe"], 0.85), rau=0.6),
             "bart": material("bart", a["bart"]["farbe"] or a["haare"]["farbe"], rau=0.6),
             "oberteil": material("oberteil", a["oberteil"]["farbe"]),
             "oberteil2": material("oberteil2", a["oberteil"]["farbe2"]),
@@ -548,6 +551,54 @@ class Figur:
                     zz = self.huefte_z + 0.1 + t * (self.hals_z - self.huefte_z - 0.2) / 5
                     pkt.append(Vector((x, self.rumpf_y(zz) * (1 - (x / (0.25 * bau)) ** 2 * 0.5) - 0.002 - 0.028 * (t / 5) ** 1.5, zz)))
                 rohr("streifen", pkt, 0.006, streifen, "chest" if j % 2 else "spine", abflachen=0.4, glatt_teilen=0)
+        elif stil == "trainingsjacke":
+            # geschlossene Trainingsjacke: Stehkragen, Reißverschluss, helles Bauch-/Bruststück, dünne Paspeln
+            o = a["oberteil"]
+            panel_m = material("jacke_panel", o.get("panel", "#F2F2F0"))
+            paspel = material("fein_paspel", o.get("paspel", "#C9DB6B"))
+            cut = self.brust_z - 0.03       # Oberkante des hellen Stücks
+            bz_m = rumpf_m.z + rumpf_h * 0.45
+            def vorne(z):
+                # vorderste Fläche aus Rumpf UND Brust (die Brust steht weiter vor)
+                t = min(abs((z - bz_m) / (rumpf_h * 0.6)), 0.999)
+                yb = -(0.165 * bau * (1 - t ** (2 / 0.82)) ** (0.82 / 2)) - 0.005
+                return min(self.rumpf_y(z), yb)
+            def panel_form(v):
+                p = rumpf_form(v)
+                z = rumpf_m.z + p.z * rumpf_h
+                vorne = v.y < -0.2
+                if z > cut or not vorne or z < self.huefte_z + 0.13:
+                    return Vector((p.x * 0.93, p.y * 0.9, p.z))
+                return p
+            ellipsoid("jacke_panel", rumpf_m, (0.25 * bau * 1.012, 0.17 * bau * 1.04, rumpf_h * 1.0), panel_m, "spine",
+                      verformen=panel_form)
+            # Paspel entlang der Oberkante des hellen Stücks
+            pkt = []
+            for i in range(9):
+                x = -0.2 * bau + i * 0.4 * bau / 8
+                f = 1 - (x / (0.25 * bau)) ** 2 * 0.55
+                pkt.append(Vector((x, vorne(cut) * f - 0.012, cut + 0.004)))
+            rohr("paspel_quer", pkt, 0.011, paspel, "chest", abflachen=0.5, glatt_teilen=1)
+            # Paspeln von der Schulter schräg zur Mitte
+            for sx in (1, -1):
+                a0 = Vector((sx * 0.19 * bau, vorne(self.hals_z - 0.07) * 0.8 - 0.012, self.hals_z - 0.05))
+                a1 = Vector((sx * 0.14 * bau, vorne(self.brust_z + 0.03) - 0.012, self.brust_z + 0.03))
+                a2 = Vector((sx * 0.09 * bau, vorne(cut) - 0.012, cut + 0.004))
+                rohr("paspel_schraeg", [a0, a1, a2], 0.011, paspel, "chest", abflachen=0.5, glatt_teilen=1)
+            # Reißverschluss (geschlossen) mit Zipper
+            zip_m = material("zipper_dunkel", o.get("zipper", "#3A3A42"), glanz=True)
+            zs = []
+            for i in range(6):
+                zz = self.huefte_z + 0.08 + i * (self.hals_z - 0.04 - self.huefte_z - 0.08) / 5
+                zs.append(Vector((0, vorne(zz) - 0.012, zz)))
+            rohr("reissverschluss", zs, 0.007, zip_m, "chest", glatt_teilen=1)
+            rundbox("zipper", Vector((0, vorne(self.hals_z - 0.1) - 0.02, self.hals_z - 0.12)), (0.018, 0.01, 0.04),
+                    material("zipper_hell", "#C9D3E6", glanz=True), "chest", rundung=0.4)
+            # Stehkragen
+            torus("kragen", Vector((0, 0.01, self.hals_z - 0.01)), 0.085 * bau, 0.032, ober, "chest",
+                  normale=(0, 0.15, 1), skal=(1.12, 1.0))
+            torus("kragen2", Vector((0, 0.01, self.hals_z + 0.03)), 0.08 * bau, 0.026, ober, "neck",
+                  normale=(0, 0.15, 1), skal=(1.12, 1.0))
         elif stil == "pulli":
             torus("kragen", Vector((0, 0.0, self.hals_z - 0.035)), 0.085 * bau, 0.03, m["oberteil2"], "chest",
                   normale=(0, 0.1, 1))
@@ -613,6 +664,23 @@ class Figur:
                   normale=(0, -0.45, 1), skal=(1.0, 1.2))
             ellipsoid("anhaenger", Vector((0, -0.175 * bau, self.brust_z - 0.06)), (0.03, 0.015, 0.035), km, "chest")
 
+        # Brustbeutel: kleine Tasche an einer Kordel um den Hals
+        bb = a.get("brustbeutel", {})
+        if bb.get("an"):
+            bm = material("brustbeutel", bb.get("farbe", "#16161A"))
+            zc = self.brust_z - 0.17
+            yb = self.rumpf_y(zc) - 0.035
+            rundbox("beutel", Vector((0, yb, zc)), (0.1, 0.045, 0.15), bm, "chest", rundung=0.35)
+            rundbox("beutel_klappe", Vector((0, yb - 0.022, zc + 0.05)), (0.098, 0.012, 0.05),
+                    material("brustbeutel_klappe", abdunkeln(bb.get("farbe", "#16161A"), 0.7)), "chest", rundung=0.4)
+            km = material("fein_kordel", bb.get("kordel", "#1E1E24"))
+            for sx in (1, -1):
+                rohr("kordel", [Vector((sx * 0.04, yb + 0.005, zc + 0.075)),
+                                Vector((sx * 0.07, self.rumpf_y(self.brust_z + 0.02) - 0.012, self.brust_z + 0.02)),
+                                Vector((sx * 0.085, -0.02, self.hals_z - 0.04)),
+                                Vector((sx * 0.06, 0.07, self.hals_z - 0.02)), Vector((0, 0.09, self.hals_z - 0.02))],
+                     0.005, km, "chest", glatt_teilen=1)
+
         # Becken / Hose oben
         hose = m["hose"]
         if a["koerperbau"] == "rundlich":
@@ -658,7 +726,7 @@ class Figur:
                        schuh_m + Vector((0.035, -0.07 + k * 0.04, 0.07 - k * 0.01)), 0.012, m["oberteil2"], f"foot.{seite}")
 
         # Arme
-        lang = stil in ("hoodie", "jacke", "pulli", "heizjacke", "hemd")
+        lang = stil in ("hoodie", "jacke", "pulli", "heizjacke", "hemd", "trainingsjacke")
         for seite, sx in (("L", 1), ("R", -1)):
             s = Vector((sx * self.schulter.x, 0, self.schulter.z))
             ell = s + Vector((sx * self.arm_ell.x, self.arm_ell.y, self.arm_ell.z))
@@ -677,6 +745,13 @@ class Figur:
                           material("steppnaht", abdunkeln(a["oberteil"]["farbe"], 0.72)), f"upper_arm.{seite}", normale=(ell - s))
             kapsel(f"unterarm.{seite}", hand, ell, arm_r * 0.88, ober if lang else m["haut"], f"forearm.{seite}",
                    r2=arm_r * 0.98)
+            if stil == "trainingsjacke":
+                pm = material("fein_paspel", a["oberteil"].get("paspel", "#C9DB6B"))
+                aus = Vector((sx, 0, 0))
+                rohr(f"armpaspel_o.{seite}", [s + aus * arm_r * 1.1 + Vector((0, 0, 0.05)), ell + aus * arm_r * 1.02],
+                     0.011, pm, f"upper_arm.{seite}", glatt_teilen=0)
+                rohr(f"armpaspel_u.{seite}", [ell + aus * arm_r * 0.98, hand + (ell - hand) * 0.15 + aus * arm_r * 0.86],
+                     0.011, pm, f"forearm.{seite}", glatt_teilen=0)
             if lang:
                 torus(f"armbund.{seite}", hand + (ell - hand) * 0.12, arm_r * 0.85, 0.022, m["oberteil2"],
                       f"forearm.{seite}", normale=(ell - hand))
@@ -754,7 +829,7 @@ class Figur:
             if form == "muede":
                 # Oberlid
                 p5, rot5 = self.auf_kopf(xr, zr + 0.13, raus=0.0)
-                ellipsoid("lid", p5, (0.078 * gr, 0.038, 0.045 * gr), m["haut"], "head", rot=rot5.to_matrix().to_4x4())
+                ellipsoid("lid", p5, (0.078 * gr, 0.038, 0.045 * gr), m["haut_fein"], "head", rot=rot5.to_matrix().to_4x4())
 
             # Augenbraue: gebogene Kapsel
             br = a["augenbrauen"]
@@ -809,37 +884,46 @@ class Figur:
         p, rot = self.auf_kopf(0.0, -0.17, raus=0.0)
         R = rot.to_matrix().to_4x4()
         if nase == "klein":
-            ellipsoid("nase", p, (0.03, 0.028, 0.026), m["haut"], "head", rot=R)
-        elif nase == "knubbel":
-            ellipsoid("nase", p, (0.045, 0.042, 0.04), m["haut"], "head", rot=R)
-        elif nase == "breit":
-            ellipsoid("nase", p, (0.058, 0.035, 0.034), m["haut"], "head", rot=R)
+            ellipsoid("nase", p, (0.03, 0.028, 0.026), m["haut_fein"], "head", rot=R)
+        elif nase == "gerade":
+            # schmale, gerade Nase (Jugendlicher): Rücken + kleine Spitze, ohne Umriss-Ringe
+            oben, _ = self.kopf_punkt(0.0, 0.06, raus=0.002)
+            spitze, _ = self.kopf_punkt(0.0, -0.19, raus=0.038)
+            kapsel("nasenruecken", oben, spitze, 0.016, m["haut_fein"], "head", r2=0.024)
+            ellipsoid("nasenspitze", spitze + Vector((0, 0, -0.004)), (0.028, 0.026, 0.024), m["haut_fein"], "head")
             for sx in (1, -1):
-                ellipsoid("nasenfluegel", p + Vector((sx * 0.04, 0.008, -0.01)), (0.022, 0.02, 0.02), m["haut"], "head")
+                pf, _ = self.kopf_punkt(sx * 0.085, -0.22, raus=0.014)
+                ellipsoid("nasenfluegel", pf, (0.019, 0.018, 0.016), m["haut_fein"], "head")
+        elif nase == "knubbel":
+            ellipsoid("nase", p, (0.045, 0.042, 0.04), m["haut_fein"], "head", rot=R)
+        elif nase == "breit":
+            ellipsoid("nase", p, (0.058, 0.035, 0.034), m["haut_fein"], "head", rot=R)
+            for sx in (1, -1):
+                ellipsoid("nasenfluegel", p + Vector((sx * 0.04, 0.008, -0.01)), (0.022, 0.02, 0.02), m["haut_fein"], "head")
         elif nase == "haken":
             # große Hakennase: hoher Rücken, Höcker, nach unten gebogene Spitze
             oben, _ = self.kopf_punkt(0.0, 0.14, raus=0.004)
             hoecker, _ = self.kopf_punkt(0.0, -0.02, raus=0.06)
             spitze, _ = self.kopf_punkt(0.0, -0.24, raus=0.085)
-            rohr("hakennase", [oben, hoecker, spitze], [0.03, 0.042, 0.04], m["haut"], "head", glatt_teilen=1)
-            ellipsoid("nasenspitze", spitze + Vector((0, 0.004, -0.022)), (0.045, 0.04, 0.05), m["haut"], "head")
+            rohr("hakennase", [oben, hoecker, spitze], [0.03, 0.042, 0.04], m["haut_fein"], "head", glatt_teilen=1)
+            ellipsoid("nasenspitze", spitze + Vector((0, 0.004, -0.022)), (0.045, 0.04, 0.05), m["haut_fein"], "head")
             for sx in (1, -1):
                 pf, _ = self.kopf_punkt(sx * 0.12, -0.27, raus=0.025)
-                ellipsoid("nasenfluegel", pf, (0.03, 0.026, 0.026), m["haut"], "head")
+                ellipsoid("nasenfluegel", pf, (0.03, 0.026, 0.026), m["haut_fein"], "head")
         elif nase == "lang":
             # gerader, langer Nasenrücken mit runder Spitze und Nasenflügeln
             oben, _ = self.kopf_punkt(0.0, 0.12, raus=0.004)
             spitze, n_sp = self.kopf_punkt(0.0, -0.2, raus=0.056)
-            kapsel("nasenruecken", oben, spitze, 0.024, m["haut"], "head", r2=0.032)
-            ellipsoid("nasenspitze", spitze + Vector((0, 0, -0.006)), (0.036, 0.034, 0.033), m["haut"], "head")
+            kapsel("nasenruecken", oben, spitze, 0.024, m["haut_fein"], "head", r2=0.032)
+            ellipsoid("nasenspitze", spitze + Vector((0, 0, -0.006)), (0.036, 0.034, 0.033), m["haut_fein"], "head")
             for sx in (1, -1):
                 pf, _ = self.kopf_punkt(sx * 0.11, -0.24, raus=0.02)
-                ellipsoid("nasenfluegel", pf, (0.026, 0.024, 0.022), m["haut"], "head")
+                ellipsoid("nasenfluegel", pf, (0.026, 0.024, 0.022), m["haut_fein"], "head")
             ps, _ = self.kopf_punkt(0.0, -0.27, raus=0.045)
             for sx in (1, -1):
                 ellipsoid("nasenloch", ps + Vector((sx * 0.022, 0.004, 0.0)), (0.011, 0.008, 0.006), m["haut_dunkel"], "head")
         else:  # spitz
-            ellipsoid("nase", p + Vector((0, 0, 0.01)), (0.03, 0.055, 0.04), m["haut"], "head", rot=R,
+            ellipsoid("nase", p + Vector((0, 0, 0.01)), (0.03, 0.055, 0.04), m["haut_fein"], "head", rot=R,
                       verformen=lambda v: Vector((v.x * (1 - 0.4 * max(0, -v.y)), v.y, v.z)))
 
         # Mund
@@ -992,12 +1076,53 @@ class Figur:
                     rohr("seitensträhne", [a1, a2], [0.04, 0.012], hm, "head", abflachen=0.5)
             return
 
-        if stil in ("kurz", "stachel", "seitenscheitel", "iro", "locken", "lang", "zopf", "dutt"):
+        if stil in ("kurz", "stachel", "seitenscheitel", "iro", "locken", "lang", "zopf", "dutt", "seitenpony"):
             vorne = math.radians(54)
             seite = math.radians(80 if stil != "lang" else 92)
             schale("haare", km, R, hm, "head",
                    haarlinie(vorne, seite, math.radians(116), math.radians(22)),
                    dicke=0.035, versatz=weich_versatz(0.035))
+
+        if stil == "seitenpony":
+            # voller Pony, schräg zur Seite, etwas zerzaust; optional Spikes oben und Mullet hinten
+            sgn = -1 if h.get("richtung", "links") == "links" else 1     # links/rechts aus Sicht des Betrachters
+            rnd = random.Random(h.get("seed", 7))
+            ellipsoid("haar_volumen", km + Vector((0, -kr.y * 0.05, kr.z * 0.55)), (kr.x * 0.92, kr.y * 0.9, kr.z * 0.5), hm, "head")
+            ende = h.get("pony_ende", 0.34)
+            pm = material("fein_haare", h["farbe"], rau=0.5)   # Strähnen ohne Umriss, damit der Pony weich wirkt
+            for i, x0 in enumerate((-0.62, -0.42, -0.22, -0.02, 0.18, 0.38, 0.58)):
+                x0 = x0 * -sgn + rnd.uniform(-0.05, 0.05)
+                lauf = 0.22 + 0.04 * i + rnd.uniform(-0.06, 0.06)
+                xe = x0 + sgn * lauf
+                ze = ende - 0.06 * (1 - abs(xe)) + (0.05 if abs(xe) > 0.55 else 0.0) + rnd.uniform(-0.05, 0.04)
+                p0, _ = self.kopf_punkt(x0 * 0.9, 0.86, raus=0.03)
+                p1, _ = self.kopf_punkt((x0 + xe) / 2, (0.86 + ze) / 2 + 0.06, raus=0.05 + rnd.uniform(0, 0.015))
+                p2, _ = self.kopf_punkt(xe, ze, raus=0.035)
+                rohr("ponysträhne", [p0, p1, p2], [0.06, 0.055, 0.008], pm, "head", abflachen=0.42, glatt_teilen=1)
+            # Spikes: kleine spitze Büschel oben, in leicht verschiedene Richtungen (zerzaust)
+            for i in range(int(h.get("spikes", 0))):
+                xr = rnd.uniform(-0.7, 0.7)
+                zr = rnd.uniform(0.72, 0.99)
+                fuss, n = self.kopf_punkt(xr, zr, raus=0.04)
+                kipp = Vector((rnd.uniform(-0.9, 0.9), rnd.uniform(-0.8, 0.3), rnd.uniform(-0.3, 0.0)))
+                richtung = (n + kipp).normalized()
+                laenge = rnd.uniform(0.05, 0.095)
+                mitte = fuss + richtung * laenge * 0.55 + Vector((rnd.uniform(-0.01, 0.01), 0, 0))
+                spitze = fuss + richtung * laenge
+                rohr("spike", [fuss - n * 0.02, mitte, spitze], [0.04, 0.026, 0.003], hm, "head", abflachen=0.7, glatt_teilen=1)
+            if h.get("mullet"):
+                # Mullet: Seiten kurz, hinten lange Haare bis in den Nacken, unten spitze, zerzauste Enden
+                ml = float(h.get("mullet_laenge", 1.0))     # 1.0 = bis in den Nacken
+                ellipsoid("mullet", km + Vector((0, kr.y * 0.52, -kr.z * (0.3 + 0.28 * ml))), (kr.x * 0.84, kr.y * 0.52, kr.z * (0.6 + 0.3 * ml)), hm, "head",
+                          verformen=lambda v: Vector((v.x * (1 + 0.14 * max(0.0, -v.z)), v.y * (1 + 0.1 * max(0.0, -v.z)), v.z)))
+                for i in range(9):
+                    t = i / 8 * 2 - 1
+                    x = t * kr.x * 0.85
+                    oben = km + Vector((x * 0.9, kr.y * 0.75, -kr.z * (0.5 + 0.4 * ml)))
+                    tief = -kr.z * (0.9 + 0.6 * ml + rnd.uniform(-0.08, 0.12) - 0.15 * abs(t))
+                    unten = km + Vector((x * 1.08 + t * 0.03, kr.y * (0.9 + rnd.uniform(0, 0.12)), tief))
+                    rohr("mullet_spitze", [oben, unten], [0.05, 0.003], hm, "head", abflachen=0.55, glatt_teilen=0)
+            return
 
         if stil == "afro":
             # Afro: große Wolke oben/hinten, vorne über der Stirn abgeflacht, damit das Gesicht frei bleibt
@@ -1247,6 +1372,13 @@ class Figur:
         elif w["stil"] == "stab":
             kapsel("stab", hm + Vector((0, 0, -0.3)), hm + Vector((0, 0, 0.45)), 0.022, m2, k)
             ellipsoid("kristall", hm + Vector((0, 0, 0.52)), (0.06, 0.06, 0.09), material("kristall", w["farbe"], leuchten=True), k)
+        elif w["stil"] == "stift":
+            # Kugelschreiber (etwas übergroß, damit man ihn sieht): Schaft, Griffzone, Spitze, Clip
+            met = material("stift_metall", "#D9DEE8", glanz=True)
+            kapsel("stift_schaft", hm + Vector((0, -0.04, -0.1)), hm + Vector((0, -0.04, 0.3)), 0.028, m1, k)
+            kapsel("stift_griff", hm + Vector((0, -0.04, -0.1)), hm + Vector((0, -0.04, 0.02)), 0.031, m2, k)
+            kapsel("stift_spitze", hm + Vector((0, -0.04, -0.18)), hm + Vector((0, -0.04, -0.1)), 0.006, met, k, r2=0.028)
+            rundbox("stift_clip", hm + Vector((0, -0.073, 0.22)), (0.012, 0.014, 0.12), met, k, rundung=0.4)
         elif w["stil"] == "buch":
             rundbox("buch", hm + Vector((0, -0.08, 0.02)), (0.05, 0.16, 0.2), m1, k, rundung=0.2)
         elif w["stil"] == "kolben":
