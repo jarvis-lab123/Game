@@ -108,5 +108,6 @@
     {
       "typ": "flink"
     }
-  ]
+  ],
+  "zum_testen": true
 }

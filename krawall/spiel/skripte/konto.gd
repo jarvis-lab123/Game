@@ -78,6 +78,15 @@ func zuruecksetzen() -> void:
 	_startcharaktere(true)
 
 
+## Zum Ausprobieren: Kämpfer mit "zum_testen": true werden einmalig freigeschaltet und ausgewählt.
+func _probe_freischalten() -> void:
+	for c in Daten.charaktere:
+		if c.get("zum_testen", false) and not besitz.has(c["id"]):
+			besitz[c["id"]] = {"stufe": 1, "kopien": 0}
+			gewaehlt = c["id"]
+			speichern()
+
+
 ## Startcharaktere: alle mit "start": true. Gibt es keinen, der erste gewöhnliche.
 func _startcharaktere(neu := false) -> void:
 	if besitz.size() > 0 and not neu:
@@ -85,6 +94,7 @@ func _startcharaktere(neu := false) -> void:
 		for c in Daten.charaktere:
 			if c.get("start", false) and not besitz.has(c["id"]):
 				besitz[c["id"]] = {"stufe": 1, "kopien": 0}
+		_probe_freischalten()
 		if besitzt_irgendeinen():
 			return
 	var erste: Array = Daten.charaktere.filter(func(c): return c.get("start", false))
@@ -94,6 +104,7 @@ func _startcharaktere(neu := false) -> void:
 		erste = [sortiert[0]]
 	for c in erste:
 		besitz[c["id"]] = {"stufe": 1, "kopien": 0}
+	_probe_freischalten()
 	if neu or muenzen == 0:
 		muenzen = int(regeln.get("start_muenzen", 300))
 	speichern()
