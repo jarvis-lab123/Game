@@ -11,7 +11,7 @@
   "angriff": {
     "typ": "schuss",
     "name": "ChatGPT",
-    "schaden": 360,
+    "schaden": 480,
     "projektile": 1,
     "streuung": 0,
     "reichweite": 9.0,
@@ -24,7 +24,7 @@
         "max": 3,
         "radius": 1.9,
         "dauer": 7.0,
-        "schaden": 220
+        "schaden": 300
       }
     }
   },
@@ -32,7 +32,7 @@
     "typ": "bumerang",
     "name": "Skinny-Jeans-Bumerang",
     "ruf": "SKINNY JEANS!",
-    "schaden": 1300,
+    "schaden": 1650,
     "reichweite": 9.5,
     "ladung_pro_treffer": 0.14,
     "hose_darunter": "#1E2A4A",

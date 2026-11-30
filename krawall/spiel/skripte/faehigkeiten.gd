@@ -485,16 +485,31 @@ class Zone extends Node3D:
 			var wolke := Node3D.new()
 			wolke.position.y = 3.1
 			add_child(wolke)
-			for i in 9:
-				var w := TAU * i / 9.0
+			# kleine, puffige Comic-Wolke: flache Unterseite, Bauschen oben, leicht durchsichtig
+			var puffs := [[0, 0, 0, 0.5], [-0.42, -0.05, 0.05, 0.36], [0.42, -0.05, -0.05, 0.38], [-0.18, 0.22, -0.1, 0.36],
+				[0.2, 0.25, 0.12, 0.33], [0.05, 0.02, 0.32, 0.32], [-0.05, 0.0, -0.32, 0.32]]
+			var groesse := radius / 1.6
+			for pf in puffs:
 				var b := MeshInstance3D.new()
 				var kb := SphereMesh.new()
-				kb.radius = randf_range(0.22, 0.36) * radius / 1.6
+				kb.radius = float(pf[3]) * groesse
 				kb.height = kb.radius * 2.0
 				b.mesh = kb
-				b.material_override = Toon.unschattiert(Color(0.3, 0.45, 0.27, 0.3) if i % 2 else Color(0.38, 0.52, 0.33, 0.3), true)
-				b.position = Vector3(cos(w) * radius * 0.55, randf_range(-0.15, 0.25), sin(w) * radius * 0.55)
+				var hell: float = 0.62 + float(pf[1]) * 0.4
+				b.material_override = Toon.unschattiert(Color(hell * 0.75, hell, hell * 0.7, 0.58), true)
+				b.position = Vector3(float(pf[0]), float(pf[1]), float(pf[2])) * groesse
+				b.scale = Vector3(1, 0.72, 1)
 				wolke.add_child(b)
+			var unterseite := MeshInstance3D.new()
+			var us := SphereMesh.new()
+			us.radius = 0.62 * groesse
+			us.height = us.radius * 2.0
+			unterseite.mesh = us
+			unterseite.material_override = Toon.unschattiert(Color(0.32, 0.42, 0.3, 0.5), true)
+			unterseite.position.y = -0.12 * groesse
+			unterseite.scale = Vector3(1.25, 0.28, 1.05)
+			wolke.add_child(unterseite)
+			wolke.set_meta("schwebt", true)
 			for i in 22:
 				var d := MeshInstance3D.new()
 				var tz := CylinderMesh.new()
@@ -504,7 +519,7 @@ class Zone extends Node3D:
 				d.mesh = tz
 				d.material_override = Toon.farbig(Color("#B6FF4A"), 0.0, 1.4)
 				var w2 := randf() * TAU
-				var rr := sqrt(randf()) * radius * 0.85
+				var rr := sqrt(randf()) * radius * 0.6
 				d.position = Vector3(cos(w2) * rr, randf_range(0.1, 2.6), sin(w2) * rr)
 				add_child(d)
 				_tropfen.append(d)
@@ -514,18 +529,19 @@ class Zone extends Node3D:
 				var w := TAU * i / 12.0
 				var b := MeshInstance3D.new()
 				var kb := SphereMesh.new()
-				kb.radius = randf_range(0.35, 0.6) * radius / 1.8
+				kb.radius = randf_range(0.4, 0.65) * radius / 1.8
 				kb.height = kb.radius * 2.0
 				b.mesh = kb
-				b.material_override = Toon.unschattiert(Color(0.78, 0.68, 0.95, 0.5), true)
-				var rr := radius * randf_range(0.3, 0.85)
-				b.position = Vector3(cos(w) * rr, randf_range(0.3, 1.3), sin(w) * rr)
+				b.material_override = Toon.unschattiert(Color(0.74, 0.62, 0.95, 0.28), true)
+				b.scale = Vector3(1, 0.35, 1)
+				var rr := radius * randf_range(0.3, 0.8)
+				b.position = Vector3(cos(w) * rr, randf_range(0.1, 0.3), sin(w) * rr)
 				b.set_meta("basis", b.position)
 				b.set_meta("phase", randf() * TAU)
 				add_child(b)
-			for i in 4:
+			for i in 3:
 				var l := Label3D.new()
-				l.text = ["Zzz", "blah", "zzz", "yawn"][i]
+				l.text = ["Zzz", "blah", "yawn"][i]
 				l.font = Effekte.SCHRIFT
 				l.font_size = 70
 				l.pixel_size = 0.008
@@ -534,7 +550,7 @@ class Zone extends Node3D:
 				l.outline_modulate = Color("#3A2E4F")
 				l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 				var w2 := TAU * i / 4.0 + 0.4
-				l.position = Vector3(cos(w2) * radius * 0.5, 1.4 + i * 0.2, sin(w2) * radius * 0.5)
+				l.position = Vector3(cos(w2) * radius * 0.7, 0.6 + i * 0.15, sin(w2) * radius * 0.7)
 				l.set_meta("basis", l.position)
 				l.set_meta("phase", randf() * TAU)
 				add_child(l)
@@ -571,6 +587,9 @@ class Zone extends Node3D:
 		if folgt != null and is_instance_valid(folgt):
 			global_position = Vector3(folgt.global_position.x, 0, folgt.global_position.z)
 		rotation.y += delta * (9.0 if art == "wirbel" else 0.3)
+		for c in get_children():
+			if c.has_meta("schwebt"):
+				c.position.y = 3.1 + sin(_t * 2.0) * 0.08
 		for d in _tropfen:
 			d.position.y -= delta * 7.0
 			if d.position.y < 0.05:
@@ -823,7 +842,7 @@ class Fachverwarnung extends Node3D:
 	var radius := 1.9
 	var dauer := 7.0
 	var schaden := 200.0
-	var winkel := 0.0
+	var winkel := -999.0
 	var _t := 0.0
 	var _cooldown := {}
 	var _blatt: Node3D
@@ -874,8 +893,13 @@ class Fachverwarnung extends Node3D:
 		if besitzer == null or not is_instance_valid(besitzer) or besitzer.tot or _t > dauer:
 			queue_free()
 			return
-		winkel += delta * 2.4
-		global_position = besitzer.global_position + Vector3(cos(winkel) * radius, 1.1 + sin(_t * 4.0) * 0.1, sin(winkel) * radius)
+		var liste: Array = besitzer.fachverwarnungen.filter(func(f): return is_instance_valid(f) and not f.is_queued_for_deletion())
+		var idx := maxi(liste.find(self), 0)
+		var soll := besitzer.zeit() * 2.4 + TAU * idx / maxf(liste.size(), 1)
+		if winkel == -999.0:
+			winkel = soll
+		winkel = lerp_angle(winkel, soll, minf(1.0, delta * 8.0))
+		global_position = besitzer.global_position + Vector3(cos(winkel) * radius, 1.1, sin(winkel) * radius)
 		_blatt.rotation.y = -winkel + PI / 2
 		_blatt.rotation.z = sin(_t * 6.0) * 0.2
 		if _t > dauer - 0.6:
