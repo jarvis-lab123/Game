@@ -483,16 +483,16 @@ class Zone extends Node3D:
 		if art == "regen":
 			# grünliche Wolke schwebt über der Stelle, giftiger Regen fällt
 			var wolke := Node3D.new()
-			wolke.position.y = 2.9
+			wolke.position.y = 3.1
 			add_child(wolke)
 			for i in 9:
 				var w := TAU * i / 9.0
 				var b := MeshInstance3D.new()
 				var kb := SphereMesh.new()
-				kb.radius = randf_range(0.32, 0.52) * radius / 1.6
+				kb.radius = randf_range(0.22, 0.36) * radius / 1.6
 				kb.height = kb.radius * 2.0
 				b.mesh = kb
-				b.material_override = Toon.farbig(Color("#3F5A3A") if i % 2 else Color("#56724D"), 0.04, 0.1)
+				b.material_override = Toon.unschattiert(Color(0.3, 0.45, 0.27, 0.3) if i % 2 else Color(0.38, 0.52, 0.33, 0.3), true)
 				b.position = Vector3(cos(w) * radius * 0.55, randf_range(-0.15, 0.25), sin(w) * radius * 0.55)
 				wolke.add_child(b)
 			for i in 22:
@@ -544,13 +544,13 @@ class Zone extends Node3D:
 				var w := TAU * i / 16.0
 				var b := MeshInstance3D.new()
 				var kb := SphereMesh.new()
-				kb.radius = randf_range(0.55, 0.95)
+				kb.radius = randf_range(0.35, 0.6)
 				kb.height = kb.radius * 2.0
 				b.mesh = kb
 				var g := randf_range(0.42, 0.6)
-				b.material_override = Toon.unschattiert(Color(g, g, g * 1.02, 0.55), true)
+				b.material_override = Toon.unschattiert(Color(g, g, g * 1.02, 0.22), true)
 				var rr := radius * randf_range(0.45, 0.95)
-				b.position = Vector3(cos(w) * rr, randf_range(0.4, 2.0), sin(w) * rr)
+				b.position = Vector3(cos(w) * rr, randf_range(0.3, 1.4), sin(w) * rr)
 				b.set_meta("basis", b.position)
 				b.set_meta("phase", randf() * TAU)
 				add_child(b)

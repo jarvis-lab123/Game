@@ -337,7 +337,7 @@ func _modell_bauen(art: String) -> Node3D:
 			for b in [[0, 0.05, 0, 0.2], [-0.17, 0, 0.02, 0.15], [0.17, 0, -0.02, 0.15], [0.05, 0.13, 0.05, 0.13]]:
 				var wk := _teil(form, _kugel(b[3]), Color("#4E6B45"), Vector3(b[0], b[1], b[2]))
 				wk.material_override = Toon.farbig(Color("#4E6B45"), 0.04, 0.15)
-			form.scale = Vector3.ONE * 2.3
+			form.scale = Vector3.ONE * 1.3
 			for i in 4:
 				var tr := _teil(form, _kugel(0.035), Color("#9DFF6A"), Vector3(-0.15 + i * 0.1, -0.2 - (i % 2) * 0.08, 0))
 				tr.scale = Vector3(1, 1.8, 1)
