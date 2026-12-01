@@ -305,7 +305,8 @@
           "t": "Nur noch die Fehler"
         }
       ],
-      "status": "geschrieben",
+      "note": 2.4,
+      "status": "note",
       "voki": true,
       "w": 0.25,
       "was": "Vokabeln"
