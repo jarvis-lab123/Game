@@ -1,0 +1,26 @@
+# Gameplay mechanics
+
+## Flow (CONFIRMED)
+1. ▼ BEGIN DESCENT ▼ → prompt 1 of 7 appears immediately with a **3-second "descending · the clock starts in 3/2/1"** intro.
+2. 25-second countdown; text input is focused; Enter submits.
+3. On expiry the **typed text is auto-submitted** (probe: typed "Ni", waited, server answered for "Ni"; screenshot `daily-timeout.png`).
+4. Reveal: tier name, answer, `+N PTS · sink N×10 m`, one-line tier blurb, DESCEND ▼ for the next prompt.
+5. After prompt 7 the dive ends (results).
+
+## Public API shape the reference uses (CONFIRMED by observing normal gameplay; Disallowed for crawlers by robots.txt, so it was only observed through the page, never scraped)
+- `GET /api/today` → `{date, dayNumber, resetsAt, prompts:[{id,text}×7]}`; the 7 prompts are the same for everyone and change daily.
+- `POST /api/submit` with `{date, promptId, answer, previewCorrection, playerId, runId}` → `{accepted, answer(canonical), tier, score, receipt}` where the receipt is a signed token (INFERRED: server-signed proof of score).
+- `previewCorrection:true` is sent while typing (INFERRED: autocorrect preview line).
+- Scoring is server-side; the client only displays.
+
+## Answer validation (CONFIRMED via FAQ)
+- Answer sets are aggregated from datasets (dictionaries, wikis, encyclopedias), merged and cleaned; aliases are checked.
+- Autocorrect is generous, even across alias spellings (FAQ example: "sea monkey" → "Threebanded Sheephead" via alias "sea donkey").
+- Probe: the reference corrected the 2-letter input "Ni" to "NIS". **Our matcher is deliberately stricter** (no typo matching for answers under 5 letters, no guess when two answers are equally close) – ASSUMED, documented in `shared/match.ts`.
+- "Why was my answer not listed?" → creator says missed sources cause this.
+
+## Our implementation (ASSUMED where it differs)
+- Hierarchy: exact normalized → alias → spelling variant (umlaut/ß/diacritics folding, simple plural) → controlled typo → reject.
+- Timer is **server authoritative**: the server stores `q_starts_at` and `q_deadline`; the browser derives the display from the server clock offset. Submissions up to 1.5 s after the deadline are tolerated (latency), later ones become timeouts. Unanswered prompts are settled lazily as 0-point timeouts.
+- One daily attempt per player per ET day; reload resumes (INFERRED same in the reference; UNKNOWN exact rule).
+- Duplicate submission for one prompt → HTTP 409 with the existing result.

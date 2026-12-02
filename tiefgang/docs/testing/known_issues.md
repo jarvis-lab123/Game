@@ -1,0 +1,11 @@
+# Known issues & limitations (honest list)
+1. **Content depth.** 100 prompts with ~10–40 answers each, hand-tiered from general knowledge, no frequency data. Valid answers will be missing (0 points, "not found") and some tier placements are debatable. The admin tool and the `unmatched answers` report exist for expanding it. Not a substitute for a real curation pass.
+2. **No Google sign-in**; only guest + device transfer code. Clearing browser data without a transfer code loses the identity.
+3. **Party state is in memory**; a server restart ends running rooms. No ratings/ranked mode, no load test, bot/AI players not present.
+4. **Mobile performance and 60 FPS were not measured** on real devices; the scene uses ~90 animated DOM nodes.
+5. **Audio is synthesized and basic**; reference audio unknown.
+6. **node:sqlite is experimental** in Node 22 (prints a warning). Pin Node ≥ 22.5.
+7. Archive/Daily numbering starts at 2026-12-01 (our own); there is no historical content before launch, so the archive grows daily.
+8. Daily question set is derived by a seeded shuffle (max 2 per category); admin can pin a set per date. Questions can repeat across days.
+9. The reveal screen shows the canonical form for autocorrected answers, the typed text otherwise.
+10. No i18n beyond EN/DE; prompts are authored in both languages by hand.
