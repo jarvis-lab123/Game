@@ -2,7 +2,8 @@
 
 | Table | Purpose / key columns |
 |---|---|
-| `players` | `id` PK, `token_hash`, `name`, `friend_code` UNIQUE, `settings` JSON, `created_at` |
+| `players` | `id` PK, `token_hash` (legacy), `name`, `friend_code` UNIQUE, `settings` JSON, `created_at`, **`username`/`username_lc` (unique, nullable), `pw_hash` (scrypt), `recovery_hash` (sha256)** |
+| `sessions` | `id` PK, `player_id` FK, `token_hash` UNIQUE, `device`, `created_at`, `last_used_at` — one row per signed-in device |
 | `transfer_codes` | `code` PK, `player_id` FK, `expires_at` (10 min) |
 | `games` | `id` PK, `player_id` FK, `mode` (daily/archive/unlimited/pack), `ref`, `game_date` (ET), `question_ids` JSON, `idx`, `q_starts_at`, `q_deadline`, `score`, `status`, `created_at`, `completed_at`. **Unique partial index `(player_id, game_date) WHERE mode='daily'`** = one daily attempt. Index `(player_id, mode, status)` |
 | `game_answers` | PK `(game_id, idx)` (prevents duplicate submissions), `question_id`, `raw`, `canonical`, `tier`, `points`, `corrected`, `timed_out`, `answered_at` |

@@ -1,5 +1,6 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { createSession, deviceLabel, playerByToken, registerAuthRoutes, sha } from './auth';
 import { all, get, now, run } from './db';
 import { allQuestions, dateFromDayNumber, dayNumber, etDate, evaluate, getQuestion, nextResetMs, packChapters, previewCorrection, promptText, questionsForDate, questionsForUnlimited, reloadQuestions } from './engine';
 import { PACKS } from '../data/packs';
@@ -11,7 +12,6 @@ const INTRO_MS = Number(process.env.GAME_INTRO_MS ?? 3000);           // "descen
 const PROMPT_MS = SECONDS_PER_PROMPT * 1000;
 const GRACE_MS = 1500;           // network latency allowance after the deadline
 
-const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN ?? (process.env.NODE_ENV === 'production' ? '' : 'dev-admin');
 
 declare global { namespace Express { interface Request { player?: { id: string; name: string; friend_code: string }; lang: Lang } } }
@@ -31,12 +31,13 @@ setInterval(() => { const t = Date.now(); for (const [k, v] of buckets) if (v.re
 const fail = (res: Response, status: number, error: string, message?: string) => res.status(status).json({ error, message: message ?? error });
 const friendCode = () => randomBytes(4).toString('hex').slice(0, 6).toUpperCase();
 
-function newPlayer(name?: string) {
+function newPlayer(name?: string, ua?: string) {
   const id = randomUUID(), token = randomBytes(24).toString('hex');
   let code = friendCode();
   while (get('SELECT 1 FROM players WHERE friend_code = ?', code)) code = friendCode();
   const nm = (name ?? '').trim().slice(0, 20) || 'Diver-' + id.slice(0, 4);
   run('INSERT INTO players (id, token_hash, name, friend_code, created_at) VALUES (?,?,?,?,?)', id, sha(token), nm, code, now());
+  run('INSERT INTO sessions (id, player_id, token_hash, device, created_at, last_used_at) VALUES (?,?,?,?,?,?)', randomUUID(), id, sha(token), deviceLabel(ua), now(), now());
   return { playerId: id, token, name: nm, friendCode: code };
 }
 
@@ -139,7 +140,7 @@ export function createApp() {
   const auth = (req: Request, res: Response, next: NextFunction) => {
     const h = req.header('authorization') ?? '';
     const token = h.startsWith('Bearer ') ? h.slice(7) : '';
-    const p = token && get('SELECT id, name, friend_code FROM players WHERE token_hash = ?', sha(token));
+    const p = playerByToken(token);
     if (!p) return fail(res, 401, 'unauthorized', 'Invalid or missing session');
     req.player = p as any; next();
   };
@@ -148,10 +149,11 @@ export function createApp() {
     next();
   };
 
+  registerAuthRoutes(app, { auth, limit, fail });
   app.get('/api/health', (_q, r) => r.json({ ok: true, questions: allQuestions().length }));
 
   // --- sessions ---
-  app.post('/api/session/guest', limit('guest', 20, 60_000), (req, res) => res.json(newPlayer(req.body?.name)));
+  app.post('/api/session/guest', limit('guest', 20, 60_000), (req, res) => res.json(newPlayer(req.body?.name, req.header('user-agent'))));
   app.post('/api/session/transfer-code', auth, (req, res) => {
     const code = randomBytes(5).toString('hex').toUpperCase();
     run('DELETE FROM transfer_codes WHERE player_id = ?', req.player!.id);
@@ -162,8 +164,7 @@ export function createApp() {
     const code = String(req.body?.code ?? '').trim().toUpperCase();
     const t = get('SELECT * FROM transfer_codes WHERE code = ? AND expires_at > ?', code, now());
     if (!t) return fail(res, 404, 'invalid_code', 'Code invalid or expired');
-    const token = randomBytes(24).toString('hex');
-    run('UPDATE players SET token_hash = ? WHERE id = ?', sha(token), t.player_id);
+    const token = createSession(t.player_id, 'transfer');   // other devices stay signed in
     run('DELETE FROM transfer_codes WHERE code = ?', code);
     const p = get('SELECT * FROM players WHERE id = ?', t.player_id)!;
     res.json({ playerId: p.id, token, name: p.name, friendCode: p.friend_code });
@@ -172,7 +173,8 @@ export function createApp() {
   // --- player ---
   app.get('/api/player/profile', auth, (req, res) => {
     const stats = statsFor(req.player!.id);
-    res.json({ id: req.player!.id, name: req.player!.name, friendCode: req.player!.friend_code, buddies: BUDDIES.map(b => ({ ...b, earned: stats.bestStreak >= b.days })) });
+    const acct = get('SELECT username FROM players WHERE id = ?', req.player!.id);
+    res.json({ id: req.player!.id, name: req.player!.name, friendCode: req.player!.friend_code, username: acct?.username ?? null, buddies: BUDDIES.map(b => ({ ...b, earned: stats.bestStreak >= b.days })) });
   });
   app.put('/api/player/profile', auth, (req, res) => {
     const name = String(req.body?.name ?? '').trim().slice(0, 20);

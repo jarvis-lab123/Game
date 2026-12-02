@@ -1,6 +1,7 @@
 # Known issues & limitations (honest list)
 1. **Content depth.** 100 prompts with ~10–40 answers each, hand-tiered from general knowledge, no frequency data. Valid answers will be missing (0 points, "not found") and some tier placements are debatable. The admin tool and the `unmatched answers` report exist for expanding it. Not a substitute for a real curation pass.
-2. **No Google sign-in**; only guest + device transfer code. Clearing browser data without a transfer code loses the identity.
+2. **Accounts are username + password only** (no email, no Google). A forgotten password **and** lost recovery code means the account cannot be recovered. Guests who clear browser data without registering lose their identity. Login lockout and rate limits are in memory (reset on restart).
+2b. **The app needs a server you host.** The APK/PWA are shells around it; I could not deploy one from here. The Android APK was built and signature-verified but **not run on a device**; no iOS native app (PWA only).
 3. **Party state is in memory**; a server restart ends running rooms. No ratings/ranked mode, no load test, bot/AI players not present.
 4. **Mobile performance and 60 FPS were not measured** on real devices; the scene uses ~90 animated DOM nodes.
 5. **Audio is synthesized and basic**; reference audio unknown.

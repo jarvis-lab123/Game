@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api, clockOffset, type GameView } from '../api';
 import { useApp } from '../store';
-import { Corner, HowTo, useTimeLeft } from '../components/Chrome';
+import { Corner, HowTo, InstallButton, useTimeLeft } from '../components/Chrome';
 import { World } from '../components/World';
 import { Puffer } from '../sprites';
 import { sfx } from '../audio';
@@ -51,6 +51,7 @@ export function Home() {
             <button className="btn small" onClick={() => navigate('/packs')}>{t('packs')}</button>
             <button className="btn small" onClick={() => navigate('/unlimited')}>{t('unlimited')}</button>
           </div>
+          <InstallButton />
           <div className="free-ribbon">{t('free')}</div>
           {err && <div className="err" role="alert">{err}</div>}
         </div>

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useApp } from '../store';
 import { HOWTO } from '../i18n';
 import { sfx } from '../audio';
-import { api, setSession } from '../api';
+import { useInstall, useOnline } from '../install';
 
 export const Modal: React.FC<{ title: string; onClose: () => void; children: React.ReactNode }> = ({ title, onClose, children }) => {
   useEffect(() => { const f = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, [onClose]);
@@ -37,6 +37,15 @@ export const SettingsModal: React.FC = () => {
   );
 };
 
+export const InstallButton: React.FC = () => {
+  const { t } = useApp(); const i = useInstall();
+  if (i.standalone) return null;
+  if (i.canPrompt) return <button className="btn small" onClick={i.prompt}>{t('installApp')}</button>;
+  if (i.ios) return <div className="faint" style={{ fontSize: 18 }}>{t('installHelpIos')}</div>;
+  return null;
+};
+export const OfflineBanner: React.FC = () => { const on = useOnline(); const { t } = useApp(); return on ? null : <div className="toast" role="alert" style={{ top: 'calc(10px + env(safe-area-inset-top))', bottom: 'auto', zIndex: 300 }}>{t('offline')}</div>; };
+
 export const MenuDrawer: React.FC = () => {
   const { t, navigate, route, setShowMenu, setShowSettings } = useApp();
   const items: [string, string, string][] = [['/', '▼', 'dailyDive'], ['/unlimited', '∞', 'unlimited'], ['/party', '🐡', 'party'], ['/archive', '⟲', 'archive'], ['/packs', '▤', 'packs'], ['/account', '☺', 'myProfile'], ['/friends', '♥', 'friends'], ['/faq', '?', 'faq']];
@@ -51,6 +60,7 @@ export const MenuDrawer: React.FC = () => {
         ))}
         <button className="nav" onClick={() => { setShowMenu(false); setShowSettings(true); }}><span aria-hidden>⚙</span>{t('settings')}</button>
         <a href="/privacy" onClick={e => { e.preventDefault(); navigate('/privacy'); }}><span aria-hidden>🔒</span>{t('privacy')}</a>
+        <InstallButton />
         <div className="faint" style={{ marginTop: 'auto', fontSize: 18 }}>{t('free')}</div>
       </nav>
     </>
@@ -95,4 +105,3 @@ export const useTimeLeft = (resetsAt: number | null, offset: number) => {
   const s = Math.max(0, Math.floor((resetsAt - n) / 1000)); const p = (x: number) => String(x).padStart(2, '0');
   return `${p(Math.floor(s / 3600))}:${p(Math.floor((s % 3600) / 60))}:${p(s % 60)}`;
 };
-void api; void setSession;

@@ -8,7 +8,7 @@ import { attachParty } from './party';
 const app = createApp();
 const dist = resolve(process.cwd(), 'dist');
 if (existsSync(dist)) {
-  app.use(express.static(dist, { maxAge: '1h' }));
+  app.use(express.static(dist, { maxAge: '1h', setHeaders: (res, file) => { if (/sw\.js$|manifest\.webmanifest$|index\.html$/.test(file)) res.setHeader('Cache-Control', 'no-cache'); } }));
   app.get(/^\/(?!api|socket\.io).*/, (_req, res) => res.sendFile(resolve(dist, 'index.html'))); // SPA fallback
 }
 const http = createServer(app);

@@ -3,6 +3,10 @@ Errors: `{ "error": "<code>", "message": "…" }` with 400/401/403/404/409/425/4
 
 | Method & path | Purpose |
 |---|---|
+| `POST /api/auth/register {username,password}` | turn the current guest into an account → one-time `recoveryCode` |
+| `POST /api/auth/login {username,password,mergeGuest?}` | new session for the account (other devices stay signed in); optional merge of the calling guest |
+| `POST /api/auth/logout` · `POST /api/auth/change-password` (signs other devices out) · `POST /api/auth/reset {username,recoveryCode,newPassword}` · `DELETE /api/auth/account {password}` | account lifecycle |
+| `GET /api/auth/sessions` · `DELETE /api/auth/sessions/:id` | device list / remote sign-out |
 | `POST /api/session/guest` | create guest → `{playerId, token, name, friendCode}` |
 | `POST /api/session/transfer-code` · `POST /api/session/restore` | move to another device |
 | `GET/PUT /api/player/profile` · `GET /api/player/statistics` | profile + buddies, derived stats |

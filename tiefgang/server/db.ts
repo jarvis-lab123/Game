@@ -20,6 +20,15 @@ CREATE TABLE IF NOT EXISTS players (
   settings TEXT NOT NULL DEFAULT '{}',
   created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS sessions (
+  id TEXT PRIMARY KEY,
+  player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  device TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  last_used_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_player ON sessions(player_id);
 CREATE TABLE IF NOT EXISTS transfer_codes (
   code TEXT PRIMARY KEY, player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL
 );
@@ -76,6 +85,15 @@ CREATE TABLE IF NOT EXISTS daily_overrides (
   game_date TEXT PRIMARY KEY, question_ids TEXT NOT NULL
 );
 `);
+
+// additive migrations for accounts (username + password + recovery code)
+for (const col of ['username TEXT', 'username_lc TEXT', 'pw_hash TEXT', 'recovery_hash TEXT']) {
+  try { db.exec(`ALTER TABLE players ADD COLUMN ${col}`); } catch { /* column already exists */ }
+}
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS players_username ON players(username_lc) WHERE username_lc IS NOT NULL');
+// legacy single-token players keep working: copy their token into the sessions table once
+db.exec(`INSERT OR IGNORE INTO sessions (id, player_id, token_hash, device, created_at, last_used_at)
+  SELECT 'legacy-' || id, id, token_hash, 'legacy', created_at, created_at FROM players`);
 
 export const now = () => Date.now();
 export type Row = Record<string, any>;

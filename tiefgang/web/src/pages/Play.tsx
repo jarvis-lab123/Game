@@ -134,6 +134,8 @@ function Results({ g, onHome }: { g: GameView; onHome: () => void }) {
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const depth = useCountUp(g.depth, 1800);
+  const [isAccount, setIsAccount] = useState(true);
+  useEffect(() => { api<{ username: string | null }>('/api/player/profile').then(r => setIsAccount(!!r.username)).catch(() => {}); }, []);
   const title = g.mode === 'daily' ? `Tiefgang · ${g.date}` : g.mode === 'archive' ? `Tiefgang · ${g.date}` : g.mode === 'unlimited' ? `Tiefgang ∞ #${g.ref}` : `Tiefgang · ${g.ref}`;
   const shareText = `${title}\n${g.score} ${t('pts')} · ${fmt(g.depth, lang)}m\n${g.answers.map(a => EMOJI[a.tier]).join('')}`;
   const again = async () => {
@@ -165,6 +167,7 @@ function Results({ g, onHome }: { g: GameView; onHome: () => void }) {
           </div>
           <button className="btn" onClick={async () => { try { await navigator.clipboard.writeText(shareText); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* clipboard blocked */ } }}>{copied ? t('copied') : t('share')}</button>
           {(g.mode === 'unlimited' || g.mode === 'pack' || g.mode === 'archive') && <button className="btn primary" disabled={busy} onClick={again}>{g.mode === 'unlimited' ? t('nextDive') : g.mode === 'pack' ? t('packs') : t('archive')}</button>}
+          {!isAccount && <button className="btn" style={{ borderColor: 'var(--gold)', color: 'var(--gold)' }} onClick={() => navigate('/account')}>{t('saveProgress')}</button>}
           <button className="btn" onClick={onHome}>{t('home')}</button>
         </div>
       </main>

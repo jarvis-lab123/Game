@@ -1,0 +1,23 @@
+{
+  "name": "Tiefgang – the daily dive",
+  "short_name": "Tiefgang",
+  "description": "Bilingual pixel dive quiz: rarer answers sink deeper. / Zweisprachiges Tauch-Quiz.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#06182c",
+  "theme_color": "#06182c",
+  "lang": "de",
+  "categories": ["games", "trivia"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Daily dive / Tagestauchgang", "url": "/?source=shortcut" },
+    { "name": "Unlimited", "url": "/unlimited" },
+    { "name": "Puffer Party", "url": "/party" }
+  ]
+}

@@ -86,3 +86,69 @@ describe('API: unlimited, packs, friends, admin', () => {
     expect(r.playerId).toBe(g.playerId); expect(r.token).not.toBe(g.token);
   });
 });
+
+describe('API: accounts', () => {
+  const guest = async () => (await j('/api/session/guest', { method: 'POST', headers: H(), body: '{}' })).body;
+  const post = (path: string, token: string | undefined, body: unknown) => j(path, { method: 'POST', headers: H(token), body: JSON.stringify(body) });
+  let a: any, recovery = '';
+  it('registers a guest as an account and keeps the identity', async () => {
+    a = await guest();
+    expect((await post('/api/auth/register', a.token, { username: 'ab', password: 'longenough1' })).body.error).toBe('invalid_username');
+    expect((await post('/api/auth/register', a.token, { username: 'Mira_1', password: 'short' })).body.error).toBe('weak_password');
+    const r = await post('/api/auth/register', a.token, { username: 'Mira_1', password: 'correct horse' });
+    expect(r.status).toBe(200); expect(r.body.recoveryCode).toMatch(/^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/); recovery = r.body.recoveryCode;
+    expect((await j('/api/player/profile', { headers: H(a.token) })).body.username).toBe('Mira_1');
+    expect((await post('/api/auth/register', a.token, { username: 'Other', password: 'correct horse' })).status).toBe(409);
+  });
+  it('usernames are unique case-insensitively', async () => {
+    const g = await guest();
+    expect((await post('/api/auth/register', g.token, { username: 'MIRA_1', password: 'correct horse' })).body.error).toBe('username_taken');
+  });
+  it('logs in on a second device without signing out the first, merging guest progress', async () => {
+    const g = await guest();
+    await post('/api/unlimited/start', g.token, {});                                    // guest has an (unfinished) game
+    const bad = await post('/api/auth/login', g.token, { username: 'mira_1', password: 'wrong password' });
+    expect(bad.status).toBe(401);
+    const ok = await post('/api/auth/login', g.token, { username: 'mira_1', password: 'correct horse', mergeGuest: true });
+    expect(ok.status).toBe(200); expect(ok.body.playerId).toBe(a.playerId); expect(ok.body.username).toBe('Mira_1');
+    expect((await j('/api/player/profile', { headers: H(a.token) })).status).toBe(200);        // first device still valid
+    expect((await j('/api/player/profile', { headers: H(g.token) })).status).toBe(401);        // guest identity was merged away
+    expect((await j('/api/game/active', { headers: H(ok.body.token) })).body).not.toBeNull();  // its game moved to the account
+    const sessions = (await j('/api/auth/sessions', { headers: H(ok.body.token) })).body;
+    expect(sessions.length).toBeGreaterThanOrEqual(2); expect(sessions.filter((s: any) => s.current)).toHaveLength(1);
+  });
+  it('locks a username after repeated failures', async () => {
+    const g = await guest(); let last = 0;
+    for (let i = 0; i < 6; i++) last = (await post('/api/auth/login', g.token, { username: 'mira_1', password: 'nope nope nope' })).status;
+    expect(last).toBe(429);
+  });
+  it('changing the password signs other devices out', async () => {
+    const dev2 = (await post('/api/auth/login', undefined, { username: 'mira_1', password: 'correct horse' }));
+    // locked above (per username); use a fresh account for this check
+    const b = await guest(); await post('/api/auth/register', b.token, { username: 'pw_user', password: 'first password' });
+    const other = (await post('/api/auth/login', undefined, { username: 'pw_user', password: 'first password' })).body;
+    expect((await post('/api/auth/change-password', b.token, { oldPassword: 'first password', newPassword: 'second password' })).status).toBe(200);
+    expect((await j('/api/player/profile', { headers: H(other.token) })).status).toBe(401);
+    expect((await j('/api/player/profile', { headers: H(b.token) })).status).toBe(200);
+    expect((await post('/api/auth/login', undefined, { username: 'pw_user', password: 'second password' })).status).toBe(200);
+    void dev2;
+  });
+  it('resets a forgotten password with the recovery code (single use, rotates the code)', async () => {
+    const g = await guest(); const r = await post('/api/auth/register', g.token, { username: 'forgetful', password: 'old password 1' });
+    expect((await post('/api/auth/reset', undefined, { username: 'forgetful', recoveryCode: 'AAAA-AAAA-AAAA-AAAA', newPassword: 'new password 1' })).status).toBe(401);
+    const ok = await post('/api/auth/reset', undefined, { username: 'forgetful', recoveryCode: r.body.recoveryCode.toLowerCase(), newPassword: 'new password 1' });
+    expect(ok.status).toBe(200); expect(ok.body.recoveryCode).not.toBe(r.body.recoveryCode);
+    expect((await post('/api/auth/reset', undefined, { username: 'forgetful', recoveryCode: r.body.recoveryCode, newPassword: 'again again 1' })).status).toBe(401);
+    expect((await post('/api/auth/login', undefined, { username: 'forgetful', password: 'new password 1' })).status).toBe(200);
+    void recovery;
+  });
+  it('logout ends the session; deleting the account removes the data', async () => {
+    const g = await guest(); await post('/api/auth/register', g.token, { username: 'bye_user', password: 'bye password 1' });
+    const s2 = (await post('/api/auth/login', undefined, { username: 'bye_user', password: 'bye password 1' })).body;
+    expect((await post('/api/auth/logout', s2.token, {})).status).toBe(200);
+    expect((await j('/api/player/profile', { headers: H(s2.token) })).status).toBe(401);
+    expect((await j('/api/auth/account', { method: 'DELETE', headers: H(g.token), body: JSON.stringify({ password: 'wrong' }) })).status).toBe(401);
+    expect((await j('/api/auth/account', { method: 'DELETE', headers: H(g.token), body: JSON.stringify({ password: 'bye password 1' }) })).status).toBe(200);
+    expect((await post('/api/auth/login', undefined, { username: 'bye_user', password: 'bye password 1' })).status).toBe(401);
+  });
+});

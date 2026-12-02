@@ -53,6 +53,38 @@ for (const path of ['/archive', '/packs', '/packs/geography', '/unlimited', '/ac
   await page.goto(BASE + path, { waitUntil: 'networkidle' }); await page.waitForTimeout(200);
   ok((await page.innerText('body')).length > 40, `route ${path} renders`);
 }
+// accounts via the UI: register (recovery code), log out, log in on a second device with progress merge
+const uname = 'e2e_' + Math.random().toString(36).slice(2, 8);
+await page.goto(BASE + '/account', { waitUntil: 'networkidle' });
+await page.fill('input[aria-label="Benutzername"]', uname); await page.fill('input[aria-label="Passwort"]', 'e2e password 1');
+await page.getByRole('button', { name: 'KONTO ERSTELLEN' }).last().click();
+await page.waitForSelector('[role=dialog]');
+const rcode = (await page.locator('[role=dialog] div[aria-live=polite]').innerText()).trim();
+ok(/^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/.test(rcode), 'recovery code shown once after registering');
+ok(await page.getByRole('button', { name: 'OK' }).isDisabled(), 'OK stays disabled until the code is confirmed saved');
+await page.locator('[role=dialog] input[type=checkbox]').check(); await page.getByRole('button', { name: 'OK' }).click();
+await page.screenshot({ path: OUT + 'e2e-account-de.png' });
+ok((await page.innerText('body')).includes(uname), 'account panel shows the username');
+await page.reload({ waitUntil: 'networkidle' });
+ok((await page.innerText('body')).includes('ANGEMELDET ALS') || (await page.innerText('body')).toLowerCase().includes('angemeldet als'), 'login survives reload');
+const ctxB = await browser.newContext({ viewport: { width: 390, height: 844 } }); const pb = await ctxB.newPage();
+await pb.addInitScript(() => localStorage.setItem('tg.settings', JSON.stringify({ lang: 'de', sound: false, reducedMotion: true })));
+await pb.goto(BASE + '/account', { waitUntil: 'networkidle' });
+await pb.getByRole('tab', { name: 'ANMELDEN' }).click();
+await pb.fill('input[aria-label="Benutzername"]', uname); await pb.fill('input[aria-label="Passwort"]', 'wrong password');
+await pb.getByRole('button', { name: 'ANMELDEN' }).last().click(); await pb.waitForSelector('[role=alert]');
+ok(true, 'wrong password rejected with an error message');
+await pb.fill('input[aria-label="Passwort"]', 'e2e password 1'); await pb.getByRole('button', { name: 'ANMELDEN' }).last().click();
+await pb.waitForSelector('text=Angemeldet als'); ok(true, 'second device logged in');
+await pb.goto(BASE, { waitUntil: 'networkidle' }); ok((await pb.innerText('body')).includes('HEUTIGER TAUCHGANG ERLEDIGT'), 'progress follows the account to the second device');
+await pb.goto(BASE + '/account', { waitUntil: 'networkidle' }); await pb.getByRole('button', { name: 'ABMELDEN', exact: true }).click();
+await pb.waitForSelector('text=Du spielst als Gast'); ok(true, 'logout returns to a fresh guest');
+await ctxB.close();
+// PWA: manifest + service worker + icons
+const man = await fetch(BASE + '/manifest.webmanifest').then(r => r.json()); ok(man.display === 'standalone' && man.icons.length >= 3, 'web app manifest is standalone with icons');
+ok((await fetch(BASE + '/icons/maskable-512.png')).ok, 'maskable icon served');
+await page.goto(BASE, { waitUntil: 'networkidle' }); await page.waitForTimeout(1200);
+ok(await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())), 'service worker registered');
 await page.screenshot({ path: OUT + 'e2e-party-lobby.png' });
 // multiplayer: two browser contexts
 const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p2 = await ctx2.newPage();

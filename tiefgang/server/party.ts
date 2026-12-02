@@ -2,9 +2,9 @@
 // Rules CONFIRMED from the reference FAQ: hidden random fuse 10-30 s, shared countdown, pass keeps remaining time,
 // less than 8 s left resets to 8 s, new random fuse after every pop. Lives/answer rules are our own (ASSUMED).
 import type { Server as HttpServer } from 'node:http';
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
+import { playerByToken } from './auth';
 import { Server, type Socket } from 'socket.io';
-import { get } from './db';
 import { allQuestions, evaluate, getQuestion, promptText, randomQuestion } from './engine';
 import { normalize } from '../shared/match';
 import type { Lang } from '../shared/types';
@@ -22,7 +22,6 @@ const rooms = new Map<string, Room>();
 export const randomFuse = (rnd = Math.random) => FUSE_MIN_MS + Math.floor(rnd() * (FUSE_MAX_MS - FUSE_MIN_MS + 1));
 export const passDeadline = (deadline: number, t: number) => t + Math.max(deadline - t, FUSE_FLOOR_MS);
 
-const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const newCode = () => { let c = ''; do { c = randomBytes(3).toString('hex').slice(0, 4).toUpperCase().replace(/[01OI]/g, 'X'); } while (rooms.has(c)); return c; };
 
 export function attachParty(http: HttpServer, path = '/socket.io') {
@@ -79,7 +78,7 @@ export function attachParty(http: HttpServer, path = '/socket.io') {
 
   io.use((socket, next) => {
     const token = String(socket.handshake.auth?.token ?? '');
-    const p = token && get('SELECT id, name FROM players WHERE token_hash = ?', sha(token));
+    const p = playerByToken(token);
     if (!p) return next(new Error('unauthorized'));
     (socket.data as any).player = p; (socket.data as any).lang = socket.handshake.auth?.lang === 'de' ? 'de' : 'en'; next();
   });

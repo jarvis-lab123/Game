@@ -1,5 +1,5 @@
 import type { Lang } from '@shared/types';
-export interface Session { playerId: string; token: string; name: string; friendCode: string; }
+export interface Session { playerId: string; token: string; name: string; friendCode: string; username?: string | null; }
 export interface AnswerView { idx: number; promptId: string; prompt: string; raw: string; canonical: string | null; tier: string; points: number; corrected: boolean; timedOut: boolean; blurb: string; }
 export interface GameView {
   id: string; mode: string; ref: string; date: string | null; total: number; idx: number; status: 'active' | 'complete'; phase: 'idle' | 'asking' | 'revealed' | 'done';
@@ -8,6 +8,7 @@ export interface GameView {
 const KEY = 'tg.session';
 export const getSession = (): Session | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { return null; } };
 export const setSession = (s: Session) => localStorage.setItem(KEY, JSON.stringify(s));
+export const clearSession = () => localStorage.removeItem(KEY);
 let lang: Lang = 'en';
 export const setApiLang = (l: Lang) => { lang = l; };
 

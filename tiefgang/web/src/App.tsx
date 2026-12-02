@@ -1,6 +1,6 @@
 import React from 'react';
 import { AppProvider, useApp } from './store';
-import { MenuDrawer, SettingsModal } from './components/Chrome';
+import { MenuDrawer, OfflineBanner, SettingsModal } from './components/Chrome';
 import { Home } from './pages/Home';
 import { Play } from './pages/Play';
 import { Archive, PackDetail, Packs, Unlimited } from './pages/Lists';
@@ -27,6 +27,6 @@ function Router() {
   else if (path === '/party') page = <Party />;
   else if (path === '/admin') page = <Admin />;
   else page = <Home />;
-  return <>{page}{showMenu && <MenuDrawer />}{showSettings && <SettingsModal />}</>;
+  return <>{page}<OfflineBanner />{showMenu && <MenuDrawer />}{showSettings && <SettingsModal />}</>;
 }
 export default function App() { return <AppProvider><Router /></AppProvider>; }

@@ -173,3 +173,6 @@ input[type=range] { accent-color: var(--accent); width: 160px; }
 
 .btn { line-height: 1.5; }
 @media (max-width: 420px) { .btn { letter-spacing: 2px; } .btn.primary { letter-spacing: 3px; font-size: 13px; } }
+
+.btn.small { overflow-wrap: normal; white-space: nowrap; letter-spacing: 1px; }
+.btn.small[disabled] { white-space: normal; }

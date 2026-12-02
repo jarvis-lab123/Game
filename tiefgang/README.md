@@ -6,6 +6,10 @@ A bilingual pixel-art trivia dive: 7 prompts, 25 s each, rarer answers sink deep
 ## Modes
 Daily dive (one attempt per ET day, resumable) · Unlimited (endless, never repeats recently) · Archive (replay any past day) · 7 themed packs with unlockable chapters · Puffer Party (realtime multiplayer hot potato, hidden 10–30 s fuse) · Friends by code · Profile with streaks and dive buddies · Settings (language, sound, music, volume, reduced motion, colorblind palette) · Admin dashboard (`/admin`).
 
+## Accounts & app
+- **Accounts:** username + password (scrypt), no email. A one-time **recovery code** resets a forgotten password. Multi-device sessions with a device list and remote sign-out, change password, delete account, failed-login lockout. Guests can play immediately and **convert their progress into an account**; logging in on another device can merge that device's guest progress.
+- **App:** installable **PWA** (offline shell, icons, install button) and an **Android APK** (`android/build.sh`, WebView wrapper with a configurable server address). Details and free hosting options: `docs/architecture/deployment_and_app.md`.
+
 ## Run it
 ```
 npm install
@@ -17,7 +21,10 @@ node tests/e2e/e2e.mjs              # browser E2E (server must be running; Playw
 Environment: `PORT`, `DB_FILE`, `ADMIN_TOKEN` (set it in production; `/admin` is disabled without it), `GAME_INTRO_MS`.
 Free hosting: any Node 22 host (Render/Fly/Railway free tiers, a VPS, a Raspberry Pi). Single process, SQLite file.
 
+## Docker / hosting
+`docker build -t tiefgang . && docker run -p 8787:8787 -v tiefgang-data:/data -e ADMIN_TOKEN=change-me tiefgang`
+
 ## Layout
-`shared/` scoring, depth, answer matching · `data/` 100 curated bilingual questions + packs · `server/` Express API, SQLite, Socket.IO party · `web/` React app · `tests/` · `docs/` research (CONFIRMED / INFERRED / ASSUMED / UNKNOWN), architecture, testing.
+`shared/` scoring, depth, answer matching · `data/` 100 curated bilingual questions + packs · `server/` Express API, SQLite, Socket.IO party · `web/` React app · `android/` APK wrapper · `tests/` · `docs/` research (CONFIRMED / INFERRED / ASSUMED / UNKNOWN), architecture, testing.
 
 Honest status: see `docs/testing/known_issues.md` (small demo question set, no Google sign-in, party rooms in memory, no real-device performance numbers).

@@ -1,0 +1,29 @@
+name: Tiefgang Android-APK
+on:
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: 'Adresse deines Tiefgang-Servers (https://…)'
+        required: false
+  push:
+    branches: [claude/amazing-mccarthy-4jco4f]
+    paths: ['tiefgang/android/**', '.github/workflows/tiefgang-android.yml']
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build tools
+        run: sudo apt-get update && sudo apt-get install -y aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 default-jdk-headless
+      - name: Build APK
+        working-directory: tiefgang/android
+        env:
+          SERVER_URL: ${{ github.event.inputs.server_url || vars.TIEFGANG_SERVER_URL }}
+          VER: ${{ github.run_number }}
+        run: ./build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tiefgang-apk
+          path: tiefgang/android/Tiefgang.apk
