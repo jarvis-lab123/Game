@@ -4,8 +4,12 @@ import { parseAnswerSet } from '../shared/match';
 
 describe('question data lint', () => {
   it('has at least 100 questions with unique ids', () => {
-    expect(QUESTIONS.length).toBeGreaterThanOrEqual(100);
+    expect(QUESTIONS.length).toBeGreaterThanOrEqual(150);
     expect(new Set(QUESTIONS.map(q => q.id)).size).toBe(QUESTIONS.length);
+  });
+  it('has a large answer base (>10,000 answers incl. aliases tracked separately)', () => {
+    const total = QUESTIONS.reduce((n, q) => n + parseAnswerSet(q.answers).length, 0);
+    expect(total).toBeGreaterThan(10000);
   });
   it('every question has EN+DE prompts and a sane answer set', () => {
     for (const q of QUESTIONS) {

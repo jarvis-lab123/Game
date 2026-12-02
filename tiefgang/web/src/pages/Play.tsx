@@ -3,10 +3,23 @@ import { TIERS, TIER_BY_ID, TIER_ORDER, SECONDS_PER_PROMPT, type TierId } from '
 import { api, ApiError, clockOffset, type GameView } from '../api';
 import { useApp, useServerClock } from '../store';
 import { Corner, fmt, useCountUp } from '../components/Chrome';
-import { World } from '../components/World';
+import { World, travelFor } from '../components/World';
+import { zoneForDepth, type Zone } from '@shared/depth';
 import { sfx } from '../audio';
 
 const tierColor = (t: string) => `var(--t-${t})`;
+const BURST_N: Record<string, number> = { none: 0, plankton: 6, clever: 9, schooler: 13, rare: 18, deepcut: 26, krillion: 44 };
+/** Particle burst behind the tier name; more and farther-flying particles for rarer answers. */
+function Burst({ tier }: { tier: string }) {
+  const n = BURST_N[tier] ?? 0; const spread = 0.8 + (BURST_N[tier] ?? 0) / 30;
+  if (!n) return null;
+  return (
+    <div className="burst" aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => { const r = (k: number) => { const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+        return <i key={i} style={{ ['--a' as any]: `${(360 / n) * i + r(1) * 14}deg`, ['--d' as any]: `${(70 + r(2) * 120) * spread}px`, ['--s' as any]: `${4 + Math.round(r(3) * 6)}px`, ['--t' as any]: `${0.55 + r(4) * 0.7}s`, ['--c' as any]: tierColor(tier) }} />; })}
+    </div>
+  );
+}
 const EMOJI: Record<string, string> = { none: '⬛', plankton: '⬜', clever: '🟨', schooler: '🟩', rare: '🟦', deepcut: '🟪', krillion: '🟧' };
 
 export function Play({ id }: { id: string }) {
@@ -19,6 +32,13 @@ export function Play({ id }: { id: string }) {
   const [showResults, setShowResults] = useState(false);
   const [err, setErr] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  // the camera lags behind the answer on purpose: the reveal pops first, then the diver sinks
+  const shown = useRef<number | null>(null);
+  const [worldDepth, setWorldDepth] = useState(0);
+  const [travel, setTravel] = useState(900);
+  const [sinking, setSinking] = useState(false);
+  const [banner, setBanner] = useState<Zone | null>(null);
+  const [fx, setFx] = useState(0);
   const sentRef = useRef<string>('');           // guards against double submit per prompt
   const lastTick = useRef(-1);
 
@@ -75,7 +95,23 @@ export function Play({ id }: { id: string }) {
     const v = await api<GameView>(`/api/game/${g.id}/next`, { method: 'POST', body: {} }).catch(() => null); if (v) apply(v);
   };
 
-  const depth = useCountUp(g?.depth ?? 0, 1400), score = useCountUp(g?.score ?? 0, 900);
+  useEffect(() => {
+    if (!g) return;
+    if (shown.current === null) { shown.current = g.depth; setWorldDepth(g.depth); return; }   // resume: no animation
+    if (g.depth === shown.current) return;
+    const from = shown.current, to = g.depth; shown.current = to;
+    const ms = travelFor(Math.abs(to - from));
+    setTimeout(() => {
+      setTravel(ms); setWorldDepth(to); setSinking(true); sfx.sink(ms);
+      const zf = zoneForDepth(from), zt = zoneForDepth(to);
+      if (zf.id !== zt.id) setTimeout(() => { setBanner(zt); sfx.zone(); setTimeout(() => setBanner(null), 2700); }, ms * 0.5);
+      setTimeout(() => setSinking(false), ms + 200);
+    }, 700);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g?.depth]);
+  useEffect(() => { if (g?.phase === 'revealed' || g?.phase === 'done') { const a = g.answers.find(x => x.idx === g.idx); if (a && TIER_ORDER.indexOf(a.tier as TierId) >= 4) setFx(x => x + 1); } }, [g?.idx, g?.phase]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const depth = useCountUp(worldDepth, travel), score = useCountUp(g?.score ?? 0, 900);
   if (err === 'not_found') return <div className="screen"><div className="col panel"><p>Game not found.</p><button className="btn" onClick={() => navigate('/')}>{t('home')}</button></div></div>;
   if (!g) return <><World depth={0} /><div className="screen"><p className="panel">{t('loading')}</p></div></>;
 
@@ -84,16 +120,18 @@ export function Play({ id }: { id: string }) {
 
   return (
     <>
-      <World depth={g.depth} sinking />
+      <World depth={worldDepth} sinking={sinking} travelMs={travel} />
       <Corner showStats={{ depth, score }} />
       <div className="hud-top"><div className="dots" aria-label={`${t('prompt')} ${g.idx + 1} ${t('of')} ${g.total}`}>
         {Array.from({ length: g.total }, (_, i) => { const a = g.answers.find(x => x.idx === i); return <i key={i} className={a ? 'done' : i === g.idx ? 'now' : ''} style={a ? { ['--c' as any]: tierColor(a.tier) } : undefined} />; })}
       </div><small>{t('prompt')} {g.idx + 1} {t('of')} {g.total}</small></div>
 
-      <main className="screen play" aria-live="polite">
+      {banner && <div className="zone-banner" key={banner.id} role="status">{(lang === 'de' ? banner.de : banner.en).toUpperCase()}<small>{fmt(banner.from, lang)}m</small></div>}
+      {fx > 0 && last && <div className="flash" key={`f${fx}`} style={{ ['--c' as any]: tierColor(last.tier) }} aria-hidden="true" />}
+      <main className={`screen play ${fx > 0 && last && TIER_ORDER.indexOf(last.tier as TierId) >= 4 ? 'shake' : ''}`} key={fx > 0 && last ? `m${fx}` : 'm'} aria-live="polite">
         <div className="col">
           {!last && (g.phase === 'asking' || g.phase === 'idle') && cur && (
-            <div className="panel prompt-card glow-b">
+            <div className="panel prompt-card glow-b slide-up" key={g.idx}>
               <div className="n">{t('prompt')} {g.idx + 1} {t('of')} {g.total}</div>
               <h1 className="q" style={{ fontWeight: 400 }}>{cur.prompt}</h1>
               {!started ? (
@@ -113,6 +151,8 @@ export function Play({ id }: { id: string }) {
           )}
           {last && cur && (
             <div className={`reveal ${last.tier === 'krillion' ? 'krillion' : ''}`} style={{ ['--c' as any]: tierColor(last.tier) }}>
+              <Burst tier={last.tier} key={`${g.id}:${g.idx}`} />
+              {last.points > 0 && <div className="depth-gain" key={`d${g.idx}`}>+{last.points * 10}m ▼</div>}
               <div className="tier">{last.timedOut ? t('timeUp') : (lang === 'de' ? TIER_BY_ID[last.tier as TierId].de : TIER_BY_ID[last.tier as TierId].en)}</div>
               <div className="ans">{last.timedOut ? '' : `“${last.canonical && last.corrected ? last.canonical : last.raw}”`}</div>
               <div className="gain">{last.points > 0 ? <>+<b>{last.points}</b> {t('pts')} · {t('sink')} {last.points * 10}m</> : t('stay')}</div>

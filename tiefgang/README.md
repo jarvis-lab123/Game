@@ -28,6 +28,6 @@ Free hosting: any Node 22 host (Render/Fly/Railway free tiers, a VPS, a Raspberr
 `docker build -t tiefgang . && docker run -p 8787:8787 -v tiefgang-data:/data -e ADMIN_TOKEN=change-me tiefgang`
 
 ## Layout
-`shared/` scoring, depth, answer matching · `data/` 100 curated bilingual questions + packs · `server/` Express API, SQLite, Socket.IO party · `web/` React app · `android/` APK wrapper · `tests/` · `docs/` research (CONFIRMED / INFERRED / ASSUMED / UNKNOWN), architecture, testing.
+`shared/` scoring, depth, answer matching · `data/` 152 curated bilingual questions (≈11,300 answers) + packs · `server/` Express API, SQLite, Socket.IO party · `web/` React app · `android/` APK wrapper · `tests/` · `docs/` research (CONFIRMED / INFERRED / ASSUMED / UNKNOWN), architecture, testing.
 
 Honest status: see `docs/testing/known_issues.md` (small demo question set, no Google sign-in, party rooms in memory, no real-device performance numbers).

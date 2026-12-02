@@ -27,6 +27,19 @@ export const sfx = {
   descend: () => tone(400, 0.5, 'sine', 0.09, 0, 120),
   /** tierIndex 1..6 plays an ever longer rising arpeggio; the top tier gets a shimmer. */
   tier: (tierIndex: number) => { const base = 392; const steps = [0, 4, 7, 12, 16, 19, 24, 28]; for (let i = 0; i < Math.min(tierIndex + 1, 8); i++) tone(base * 2 ** (steps[i] / 12), 0.14 + i * 0.02, i > 4 ? 'triangle' : 'square', 0.09, i * 0.07); if (tierIndex >= 6) for (let i = 0; i < 6; i++) tone(1568 + i * 220, 0.18, 'sine', 0.05, 0.45 + i * 0.05); },
+  /** Underwater whoosh while diving: filtered noise sweeping down + a few bubble blips; longer for deeper dives. */
+  sink: (ms: number) => {
+    if (!audioState.sound) return; const c = ac(); if (!c || !master) return;
+    const dur = Math.max(0.6, ms / 1000), t = c.currentTime;
+    const buf = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource(); src.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(2200, t); f.frequency.exponentialRampToValueAtTime(180, t + dur);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + dur * 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(master); src.start(t);
+    for (let i = 0; i < Math.min(8, 2 + Math.round(dur * 2)); i++) tone(500 + Math.random() * 700, 0.06, 'sine', 0.05, Math.random() * dur * 0.9, 1500);
+  },
+  zone: () => { tone(220, 0.5, 'sine', 0.09, 0, 330); tone(330, 0.7, 'triangle', 0.06, 0.15, 220); },
   pass: () => tone(600, 0.1, 'triangle', 0.1, 0, 900),
   pop: () => { tone(120, 0.35, 'sawtooth', 0.18, 0, 30); tone(900, 0.12, 'square', 0.1, 0, 100); },
   fuse: () => tone(1400, 0.03, 'square', 0.04),

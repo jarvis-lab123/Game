@@ -1,10 +1,10 @@
 // Answer validation engine. Transparent hierarchy (docs/research/gameplay_mechanics.md):
-// 1 exact normalized match, 2 exact alias, 3 approved spelling variant (umlaut/ß folding),
-// 4 controlled typo matching, 5 rejection if uncertain. No AI inside the matcher.
+// 1 exact normalized match, 2 exact alias, 3 spelling variant (umlaut/ß/spacing/word order/plural),
+// 4 sound-alike skeleton, 5 controlled typo matching (Damerau, length-scaled), 6 rejection if uncertain. No AI inside the matcher.
 import { TIER_ORDER, type TierId } from './scoring';
 
 export interface AnswerEntry { canonical: string; aliases: string[]; tier: TierId; }
-export type MatchKind = 'exact' | 'alias' | 'variant' | 'typo' | 'none';
+export type MatchKind = 'exact' | 'alias' | 'variant' | 'phonetic' | 'typo' | 'none';
 export interface MatchResult { kind: MatchKind; entry: AnswerEntry | null; corrected?: string; }
 
 /** Lowercase, fold umlauts/ß/diacritics, drop punctuation, collapse spaces, drop leading articles. */
@@ -23,79 +23,90 @@ function foldLoose(input: string): string {
     .replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(the|der|die|das|ein|eine|a|an) /, '');
 }
 
+/** Damerau–Levenshtein (optimal string alignment): counts a swapped neighbour pair ("Nkie") as ONE edit. */
 export function levenshtein(a: string, b: string, max = 3): number {
   if (Math.abs(a.length - b.length) > max) return max + 1;
-  const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    let cur = [i];
-    let rowMin = i;
-    for (let j = 1; j <= b.length; j++) {
+  const n = a.length, m = b.length;
+  let p2: number[] = [], p1 = Array.from({ length: m + 1 }, (_, j) => j);
+  for (let i = 1; i <= n; i++) {
+    const cur = [i]; let rowMin = i;
+    for (let j = 1; j <= m; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      const v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
-      cur.push(v);
-      if (v < rowMin) rowMin = v;
+      let v = Math.min(p1[j] + 1, cur[j - 1] + 1, p1[j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1);
+      cur.push(v); if (v < rowMin) rowMin = v;
     }
     if (rowMin > max) return max + 1;
-    for (let j = 0; j <= b.length; j++) prev[j] = cur[j];
+    p2 = p1; p1 = cur;
   }
-  return prev[b.length];
+  return p1[m];
 }
 
-/** Allowed typo distance by length: short words must match exactly (avoids "sea donkey" = "sea monkey" surprises). */
-export const typoBudget = (len: number): number => (len < 5 ? 0 : len < 9 ? 1 : 2);
+/**
+ * How many single-letter slips are forgiven, by answer length. Short answers are strict
+ * (the reference's autocorrect is famously over-generous; ours stays explainable).
+ */
+export const typoBudget = (len: number): number => (len <= 3 ? 0 : len <= 7 ? 1 : len <= 11 ? 2 : 3);
 
-export interface Index { exact: Map<string, AnswerEntry>; alias: Map<string, AnswerEntry>; loose: Map<string, AnswerEntry>; terms: { term: string; entry: AnswerEntry; viaAlias: boolean }[]; }
+/** Sound-alike skeleton (EN + DE spelling habits): "Fotball" = "Football", "Schokolade" = "Chokolade", "Keitenkrater" ≈ "Katenkrater". */
+export function skeleton(normalized: string): string {
+  let s = normalized.replace(/ /g, '');
+  const rules: [RegExp, string][] = [[/sch/g, 's'], [/ph/g, 'f'], [/ck/g, 'k'], [/ch/g, 'k'], [/th/g, 't'], [/qu/g, 'kw'], [/x/g, 'ks'], [/c(?=[eiy])/g, 's'], [/c/g, 'k'], [/q/g, 'k'], [/z/g, 's'], [/v/g, 'f'], [/w/g, 'f'], [/y/g, 'i'], [/ie|ei|ey|ay|ai/g, 'i'], [/ee|ea/g, 'i'], [/oo|ou|u/g, 'u'], [/oe|o/g, 'o'], [/ae|e/g, 'e'], [/h(?=[^aeiou]|$)/g, ''], [/(.)\1+/g, '$1']];
+  for (const [re, to] of rules) s = s.replace(re, to);
+  return s;
+}
 
+export interface Term { term: string; compact: string; skel: string; entry: AnswerEntry; viaAlias: boolean }
+export interface Index { exact: Map<string, AnswerEntry>; alias: Map<string, AnswerEntry>; loose: Map<string, AnswerEntry>; compact: Map<string, AnswerEntry>; tokens: Map<string, AnswerEntry>; skel: Map<string, Set<AnswerEntry>>; terms: Term[]; }
+
+const tokenKey = (n: string) => n.split(' ').filter(Boolean).sort().join(' ');
 export function buildIndex(entries: AnswerEntry[]): Index {
-  const exact = new Map<string, AnswerEntry>(), alias = new Map<string, AnswerEntry>(), loose = new Map<string, AnswerEntry>();
-  const terms: Index['terms'] = [];
-  for (const e of entries) {
-    const n = normalize(e.canonical);
-    if (!exact.has(n)) exact.set(n, e);
-    loose.set(foldLoose(e.canonical), loose.get(foldLoose(e.canonical)) ?? e);
-    terms.push({ term: n, entry: e, viaAlias: false });
-    for (const a of e.aliases) {
-      const na = normalize(a);
-      if (!alias.has(na) && !exact.has(na)) alias.set(na, e);
-      loose.set(foldLoose(a), loose.get(foldLoose(a)) ?? e);
-      terms.push({ term: na, entry: e, viaAlias: true });
-    }
-  }
-  return { exact, alias, loose, terms };
+  const exact = new Map<string, AnswerEntry>(), alias = new Map<string, AnswerEntry>(), loose = new Map<string, AnswerEntry>(), compact = new Map<string, AnswerEntry>(), tokens = new Map<string, AnswerEntry>();
+  const skel = new Map<string, Set<AnswerEntry>>(); const terms: Term[] = [];
+  const addTerm = (raw: string, e: AnswerEntry, viaAlias: boolean) => {
+    const n = normalize(raw); if (!n) return;
+    const c = n.replace(/ /g, ''), k = skeleton(n);
+    if (viaAlias) { if (!alias.has(n) && !exact.has(n)) alias.set(n, e); } else if (!exact.has(n)) exact.set(n, e);
+    const lf = foldLoose(raw); if (!loose.has(lf)) loose.set(lf, e);
+    if (!compact.has(c)) compact.set(c, e);
+    const tk = tokenKey(n); if (!tokens.has(tk)) tokens.set(tk, e);
+    if (c.length >= 5) { if (!skel.has(k)) skel.set(k, new Set()); skel.get(k)!.add(e); }
+    terms.push({ term: n, compact: c, skel: k, entry: e, viaAlias });
+  };
+  for (const e of entries) { addTerm(e.canonical, e, false); for (const a of e.aliases) addTerm(a, e, true); }
+  return { exact, alias, loose, compact, tokens, skel, terms };
 }
 
 export function matchAnswer(input: string, idx: Index): MatchResult {
   const n = normalize(input);
   if (!n) return { kind: 'none', entry: null };
-  const ex = idx.exact.get(n);
-  if (ex) return { kind: 'exact', entry: ex };
-  const al = idx.alias.get(n);
-  if (al) return { kind: 'alias', entry: al };
-  const lo = idx.loose.get(foldLoose(input));
-  if (lo) return { kind: 'variant', entry: lo };
-  // simple plural / German plural folding
-  for (const sfx of ['s', 'n', 'en', 'e']) {
-    if (n.endsWith(sfx) && n.length > 4) {
-      const stem = n.slice(0, -sfx.length);
-      const hit = idx.exact.get(stem) ?? idx.alias.get(stem);
-      if (hit) return { kind: 'variant', entry: hit };
-    }
+  const ex = idx.exact.get(n); if (ex) return { kind: 'exact', entry: ex };
+  const al = idx.alias.get(n); if (al) return { kind: 'alias', entry: al };
+  const lo = idx.loose.get(foldLoose(input)); if (lo) return { kind: 'variant', entry: lo };
+  const c = n.replace(/ /g, '');
+  const cp = idx.compact.get(c); if (cp) return { kind: 'variant', entry: cp };              // "sea horse" = "seahorse", "new-york" = "new york"
+  const tk = idx.tokens.get(tokenKey(n)); if (tk && n.includes(' ')) return { kind: 'variant', entry: tk }; // word order: "Shark Goblin"
+  for (const sfx of ['s', 'n', 'en', 'e', 'es']) {                                           // simple plurals (EN + DE)
+    if (n.endsWith(sfx) && n.length > 4) { const stem = n.slice(0, -sfx.length); const hit = idx.exact.get(stem) ?? idx.alias.get(stem); if (hit) return { kind: 'variant', entry: hit }; }
   }
-  const budget = typoBudget(n.length);
+  for (const sfx of ['s', 'n', 'en', 'e']) { const hit = idx.exact.get(n + sfx) ?? idx.alias.get(n + sfx); if (hit && n.length > 3) return { kind: 'variant', entry: hit }; }
+  // sound-alike: same skeleton, only when it points to ONE answer
+  if (c.length >= 5) { const set = idx.skel.get(skeleton(n)); if (set && set.size === 1) return { kind: 'phonetic', entry: [...set][0], corrected: [...set][0].canonical }; }
+  // controlled typo matching (Damerau distance on spaced and compact forms)
+  const budget = typoBudget(c.length);
   if (budget === 0) return { kind: 'none', entry: null };
-  let best: { d: number; entry: AnswerEntry; term: string }[] = [];
-  let bestD = budget + 1;
+  let bestD = budget + 1; let best: Term[] = [];
   for (const t of idx.terms) {
-    if (typoBudget(t.term.length) === 0) continue;
-    const d = levenshtein(n, t.term, budget);
-    if (d > budget) continue;
-    if (d < bestD) { bestD = d; best = [{ d, entry: t.entry, term: t.term }]; }
-    else if (d === bestD) best.push({ d, entry: t.entry, term: t.term });
+    const tb = Math.min(budget, typoBudget(t.compact.length)); if (tb === 0) continue;
+    const d = Math.min(levenshtein(n, t.term, tb), levenshtein(c, t.compact, tb), levenshtein(skeleton(n), t.skel, Math.max(0, tb - 1)) + 1);
+    if (d > tb) continue;
+    if (d >= 2 && n[0] !== t.term[0] && skeleton(n)[0] !== t.skel[0]) continue;               // bigger slips never change the first letter
+    if (d < bestD) { bestD = d; best = [t]; } else if (d === bestD) best.push(t);
   }
   if (!best.length) return { kind: 'none', entry: null };
-  // Ambiguity guard: two different answers equally close -> reject (uncertain).
-  const distinct = new Set(best.map(b => b.entry.canonical));
-  if (distinct.size > 1) return { kind: 'none', entry: null };
+  const distinctEntries = new Set(best.map(b => b.entry)), distinctTerms = new Set(best.map(b => b.term));
+  if (distinctEntries.size > 1 && distinctTerms.size > 1) return { kind: 'none', entry: null }; // two different answers equally close → refuse to guess
+  // (identical spellings shared by two entries are a data collision: the first = most common tier wins, as for exact matches)
   return { kind: 'typo', entry: best[0].entry, corrected: best[0].entry.canonical };
 }
 

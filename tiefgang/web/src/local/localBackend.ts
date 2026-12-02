@@ -9,7 +9,8 @@ import { dateFromDayNumber, dayNumber, etDate, nextResetMs, selectDaily, splitCh
 import type { Lang } from '@shared/types';
 
 const KEY = 'tg.local.v1';
-const INTRO_MS = 3000, PROMPT_MS = SECONDS_PER_PROMPT * 1000, GRACE_MS = 1500;
+// tests may shorten the 3 s intro via localStorage 'tg.intro' (ms)
+const INTRO_MS = Number(typeof localStorage !== 'undefined' ? localStorage.getItem('tg.intro') ?? 3000 : 3000), PROMPT_MS = SECONDS_PER_PROMPT * 1000, GRACE_MS = 1500;
 class LocalError extends Error { constructor(public status: number, public code: string, message: string, public body?: any) { super(message); } }
 
 interface Ans { idx: number; qid: string; raw: string; canonical: string | null; tier: TierId; points: number; corrected: boolean; timedOut: boolean; at: number; }
@@ -17,14 +18,20 @@ interface Game { id: string; mode: string; ref: string; date: string | null; qid
 interface State { player: { id: string; name: string; friendCode: string }; games: Record<string, Game>; packs: Record<string, number>; settings: Record<string, unknown>; }
 
 const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
-function load(): State {
-  try { const s = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (s?.player) return s; } catch { /* corrupt → new */ }
-  const id = rid();
-  return { player: { id, name: 'Diver-' + id.slice(0, 4), friendCode: id.replace(/[^a-z0-9]/gi, '').slice(0, 6).toUpperCase() }, games: {}, packs: {}, settings: {} };
-}
-let S = load();
-const save = () => localStorage.setItem(KEY, JSON.stringify(S));
-save();
+// ---- persistence: localStorage first, with sessionStorage + IndexedDB mirrors ----
+// (file:// pages in Chromium occasionally return null for a key that was just written; the mirrors heal that.)
+const fresh = (): State => { const id = rid(); return { player: { id, name: 'Diver-' + id.slice(0, 4), friendCode: id.replace(/[^a-z0-9]/gi, '').slice(0, 6).toUpperCase() }, games: {}, packs: {}, settings: {} }; };
+const parse = (raw: string | null): State | null => { try { const s = JSON.parse(raw ?? 'null'); return s?.player && typeof s.games === 'object' ? s : null; } catch { return null; } };
+const idb = (): Promise<IDBDatabase | null> => new Promise(res => { try { const r = indexedDB.open('tiefgang', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch { res(null); } });
+const idbGet = async (): Promise<string | null> => { const d = await idb(); if (!d) return null; return new Promise(res => { try { const q = d.transaction('kv').objectStore('kv').get(KEY); q.onsuccess = () => res((q.result as string) ?? null); q.onerror = () => res(null); } catch { res(null); } }); };
+const idbPut = async (v: string) => { const d = await idb(); if (!d) return; try { d.transaction('kv', 'readwrite').objectStore('kv').put(v, KEY); } catch { /* ignore */ } };
+
+let found = false;
+let S: State = (() => { for (const st of [() => localStorage, () => sessionStorage]) { try { const s = parse(st().getItem(KEY)); if (s) { found = true; return s; } } catch { /* storage blocked */ } } return fresh(); })();
+const save = () => { const j = JSON.stringify(S); try { localStorage.setItem(KEY, j); } catch { /* full/blocked */ } try { sessionStorage.setItem(KEY, j); } catch { /* ignore */ } void idbPut(j); };
+/** Resolves once persistence is settled (an IndexedDB copy is used when both sync stores came back empty). */
+const ready: Promise<void> = (async () => { if (!found) { const s = parse(await idbGet()); if (s) S = s; } save(); })();
+if (typeof addEventListener !== 'undefined') addEventListener('pagehide', () => save());
 
 const QMAP = new Map(QUESTIONS.map(q => [q.id, q]));
 const idxCache = new Map<string, Index>();
@@ -97,11 +104,13 @@ function unlimitedQuestions(): string[] {
 }
 const own = (id: string) => { const g = S.games[id]; if (!g) throw new LocalError(404, 'not_found', 'Game not found'); return g; };
 
-export const localSession = () => ({ playerId: S.player.id, token: 'local', name: S.player.name, friendCode: S.player.friendCode, username: null as string | null });
+export const localSession = async () => { await ready; return localSessionSync(); };
+const localSessionSync = () => ({ playerId: S.player.id, token: 'local', name: S.player.name, friendCode: S.player.friendCode, username: null as string | null });
 export const exportBackup = (): string => JSON.stringify(S);
-export function importBackup(json: string): void { const s = JSON.parse(json); if (!s?.player?.id || typeof s.games !== 'object') throw new Error('Not a Tiefgang backup'); S = s; save(); }
+export function importBackup(json: string): void { const s = parse(json) ?? (() => { throw new Error('Not a Tiefgang backup'); })(); S = s; save(); }
 
 export async function localApi(path: string, init: { method?: string; body?: any } = {}, lang: Lang = 'en'): Promise<any> {
+  await ready;
   const [p, qs = ''] = path.split('?'); const q = new URLSearchParams(qs); const m = init.method ?? (init.body !== undefined ? 'POST' : 'GET'); const b = init.body ?? {};
   let r: RegExpMatchArray | null;
   if (p === '/api/player/profile' && m === 'GET') { const st = statistics(); return { id: S.player.id, name: S.player.name, friendCode: S.player.friendCode, username: null, buddies: BUDDIES.map(x => ({ ...x, earned: st.bestStreak >= x.days })) }; }

@@ -10,7 +10,7 @@ const browser = await chromium.launch(); const ctx = await browser.newContext({ 
 const errors = []; const requests = [];
 page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); page.on('pageerror', e => errors.push(e.message));
 page.on('request', r => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:')) requests.push(r.url()); });
-await page.addInitScript(() => localStorage.setItem('tg.settings', JSON.stringify({ lang: 'en', sound: false, reducedMotion: true })));
+await page.addInitScript(() => { localStorage.setItem('tg.settings', JSON.stringify({ lang: 'en', sound: false, reducedMotion: true })); localStorage.setItem('tg.intro', '400'); });
 await page.goto('file://' + FILE); await page.waitForSelector('.btn.primary');
 ok((await page.innerText('body')).includes('BEGIN DESCENT'), 'home renders from file://');
 await page.screenshot({ path: OUT + 'offline-home.png' });
@@ -26,7 +26,7 @@ ok(seen === 7, 'played 7 prompts offline');
 await page.waitForSelector('.big-depth'); await page.waitForTimeout(500);
 await page.screenshot({ path: OUT + 'offline-results.png' });
 await page.goto('file://' + FILE); await page.waitForSelector('.btn.primary');
-ok((await page.innerText('body')).includes('TODAY’S DIVE COMPLETE'), 'state persists after reload (localStorage)');
+ok(await page.waitForSelector('text=TODAY’S DIVE COMPLETE', { timeout: 5000 }).then(() => true, () => false), 'state persists after reload (localStorage)');
 // routes need a path under file://, so use in-app navigation through the menu
 await page.goto('file://' + FILE); await page.waitForSelector('.btn.primary');
 await page.getByRole('button', { name: 'UNLIMITED ∞' }).click(); await page.waitForSelector('text=THE ENDLESS DIVE'); ok(true, 'unlimited page opens');

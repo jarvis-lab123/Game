@@ -63,7 +63,7 @@ export function evaluate(questionId: string, raw: string): Evaluation {
   if (!normalize(text)) return { accepted: false, tier: 'none', points: 0, canonical: null, corrected: false, kind: 'empty' };
   const m = matchAnswer(text, q.index);
   if (!m.entry) return { accepted: false, tier: 'none', points: 0, canonical: null, corrected: false, kind: 'none' };
-  return { accepted: true, tier: m.entry.tier, points: TIER_BY_ID[m.entry.tier].points, canonical: m.entry.canonical, corrected: m.kind === 'typo' || m.kind === 'variant' || m.kind === 'alias', kind: m.kind };
+  return { accepted: true, tier: m.entry.tier, points: TIER_BY_ID[m.entry.tier].points, canonical: m.entry.canonical, corrected: m.kind !== 'exact', kind: m.kind };
 }
 /** Autocorrect preview shows only the matched name, never tier or points. */
 export function previewCorrection(questionId: string, raw: string): string | null {

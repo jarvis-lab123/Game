@@ -28,16 +28,24 @@ const BG = `linear-gradient(to bottom,
   #7ec4f0 0px, #bfe4fb ${SURFACE_Y - 120}px, #8fd0f2 ${SURFACE_Y}px,
   #1d6fa8 ${yFor(0) + 30}px, #0f4d86 ${yFor(200)}px, #0a2f5e ${yFor(1000)}px, #061a3a ${yFor(3000)}px, #030d22 ${yFor(6000)}px, #010510 ${yFor(7000)}px, #000 100%)`;
 
-export const World = React.memo(({ depth, sinking, hideDiver }: { depth: number; sinking?: boolean; party?: boolean; hideDiver?: boolean }) => {
+export interface WorldProps { depth: number; sinking?: boolean; travelMs?: number; hideDiver?: boolean; party?: boolean }
+/** Travel time of the camera for a given dive (metres): longer dives take longer, always between 0.9 s and 3.6 s. */
+export const travelFor = (meters: number) => Math.round(Math.min(3600, Math.max(900, 800 + meters * 2.6)));
+
+export const World = React.memo(({ depth, sinking, travelMs = 900, hideDiver }: WorldProps) => {
   const { lang, settings } = useApp();
-  const camera = Math.max(0, yFor(depth) - DIVER_Y);        // diver stays ~210px below the top of the screen
+  const camera = Math.max(0, yFor(depth) - DIVER_Y);       // diver stays ~210px below the top of the screen
   const zone = zoneForDepth(depth);
   const dark = Math.min(0.78, depth / 7000 * 0.9);
+  const rays = Math.max(0, 1 - depth / 450) * 0.55;
   const bubbles = useMemo(() => { const r = rng(3); return Array.from({ length: 16 }, (_, i) => ({ i, x: r() * 100, s: 4 + r() * 8, d: 7 + r() * 9, dl: -r() * 14 })); }, []);
+  const streaks = useMemo(() => { const r = rng(11); return Array.from({ length: 18 }, (_, i) => ({ i, x: 4 + r() * 92, h: 50 + r() * 110, d: 0.35 + r() * 0.35, dl: -r() * 0.7, o: 0.18 + r() * 0.3 })); }, []);
+  const trail = useMemo(() => { const r = rng(5); return Array.from({ length: 12 }, (_, i) => ({ i, x: (r() - 0.5) * 34, s: 4 + r() * 7, d: 0.7 + r() * 0.7, dl: -r() * 1.4 })); }, []);
   const rm = settings.reducedMotion;
+  const ms = rm ? 0 : travelMs;
   return (
-    <div className="world" aria-hidden="true" data-zone={zone.id}>
-      <div className="world-inner" style={{ height: WORLD_H, background: BG, transform: `translate3d(0, ${-camera}px, 0)`, transition: rm ? 'none' : `transform ${sinking ? 1.8 : 0.9}s cubic-bezier(.25,.1,.2,1)` }}>
+    <div className={`world ${sinking && !rm ? 'is-sinking' : ''}`} aria-hidden="true" data-zone={zone.id} style={{ ['--travel' as any]: `${ms}ms` }}>
+      <div className="world-inner" style={{ height: WORLD_H, background: BG, transform: `translate3d(0, ${-camera}px, 0)`, transition: rm ? 'none' : `transform ${ms}ms cubic-bezier(.55,.05,.2,1)` }}>
         <div className="sun" style={{ top: SURFACE_Y - 250 }} />
         {[0.08, 0.35, 0.62, 0.85].map((x, i) => <div key={i} className="cloud" style={{ left: `${x * 100}%`, top: SURFACE_Y - 300 + i * 38, animationDuration: `${70 + i * 25}s`, transform: `scale(${1 + (i % 2) * 0.5})` }} />)}
         <div className="boat" style={{ top: SURFACE_Y - 54 }}><Boat scale={4} /></div>
@@ -57,8 +65,17 @@ export const World = React.memo(({ depth, sinking, hideDiver }: { depth: number;
         {Array.from({ length: 28 }, (_, i) => { const r = rng(i + 99); const m = 3000 + r() * 4000; return <div key={`k${i}`} className="kelp" style={{ top: yFor(m), left: `${r() * 100}%` }}><Kelp scale={5} color={m > 5500 ? '#0a2a2e' : '#0b3a3a'} flip={r() > 0.5} /></div>; })}
         <div className="floor" style={{ top: yFor(7000) }} />
       </div>
-      {!hideDiver && <div className="diver" style={{ top: DIVER_Y - 18 }}><Krill scale={5} className={rm ? '' : 'bob'} /></div>}
-      <div className="darkness" style={{ opacity: dark }} />
+      <div className="rays" style={{ opacity: rays }} />
+      {!rm && <div className="snow snow-a" /> }
+      {!rm && <div className="snow snow-b" /> }
+      {!hideDiver && (
+        <div className={`diver ${sinking && !rm ? 'diving' : ''}`} style={{ top: DIVER_Y - 18 }}>
+          <div className="krill-wrap"><Krill scale={5} className={rm || sinking ? '' : 'bob'} /></div>
+          {!rm && <div className="trail">{trail.map(b => <i key={b.i} style={{ left: `calc(50% + ${b.x}px)`, width: b.s, height: b.s, animationDuration: `${b.d}s`, animationDelay: `${b.dl}s` }} />)}</div>}
+        </div>
+      )}
+      {!rm && <div className="streaks">{streaks.map(l => <i key={l.i} style={{ left: `${l.x}%`, height: l.h, opacity: l.o, animationDuration: `${l.d}s`, animationDelay: `${l.dl}s` }} />)}</div>}
+      <div className="darkness" style={{ opacity: dark, transition: rm ? 'none' : `opacity ${ms || 600}ms ease` }} />
       <div className="lantern" style={{ opacity: Math.min(1, Math.max(0, (depth - 600) / 1500)) }} />
       {!rm && <div className="bubbles">{bubbles.map(b => <i key={b.i} style={{ left: `${b.x}%`, width: b.s, height: b.s, animationDuration: `${b.d}s`, animationDelay: `${b.dl}s` }} />)}</div>}
       <div className="ruler"><div className="you" style={{ top: DIVER_Y + 10 }}>YOU</div></div>

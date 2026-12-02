@@ -32,7 +32,7 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
   return body as T;
 }
 export async function ensureSession(): Promise<Session> {
-  if (IS_LOCAL) { const s = (await import('./local/localBackend')).localSession() as Session; setSession(s); return s; }
+  if (IS_LOCAL) { const s = (await (await import('./local/localBackend')).localSession()) as Session; setSession(s); return s; }
   const s = getSession();
   if (s) { try { await api('/api/player/profile'); return s; } catch (e) { if (!(e instanceof ApiError && e.status === 401)) return s; } }
   const n = await fetch('/api/session/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).then(r => r.json());

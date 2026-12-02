@@ -13,6 +13,9 @@
 - `previewCorrection:true` is sent while typing (INFERRED: autocorrect preview line).
 - Scoring is server-side; the client only displays.
 
+## Autocorrect v2 (ours)
+Pipeline in `shared/match.ts`: exact → alias → umlaut/diacritic fold → spacing/hyphen-insensitive → word order → plural/suffix → **sound-alike skeleton** (EN+DE spelling habits: ph/f, ck/k, sch/s, v/w, c/k …, only if it points to ONE answer) → **Damerau-Levenshtein typo matching** (swapped neighbours cost 1) with a length-scaled budget (≤3 letters exact, 4–7: 1 slip, 8–11: 2, 12+: 3; bigger slips must keep the first letter) → refuse when two different answers are equally close. The typed-text preview line shows the matched name without revealing points. Covered by `tests/unit.test.ts` (autocorrect v2).
+
 ## Answer validation (CONFIRMED via FAQ)
 - Answer sets are aggregated from datasets (dictionaries, wikis, encyclopedias), merged and cleaned; aliases are checked.
 - Autocorrect is generous, even across alias spellings (FAQ example: "sea monkey" → "Threebanded Sheephead" via alias "sea donkey").

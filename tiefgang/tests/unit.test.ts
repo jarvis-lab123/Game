@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { buildIndex, matchAnswer, normalize, parseAnswerSet, levenshtein } from '../shared/match';
 import { TIERS, pointsFor, MAX_DIVE_SCORE } from '../shared/scoring';
 import { depthForScore, zoneForDepth } from '../shared/depth';
+import { QUESTIONS } from '../data';
 import { passDeadline, randomFuse, FUSE_MIN_MS, FUSE_MAX_MS } from '../server/party';
 
 const set = parseAnswerSet('Nike, Adidas=Addidas | Puma | Reebok | Sea Monkey=Sea Donkey | Zürich=Zuerich | Krillion One');
@@ -26,12 +27,12 @@ describe('answer matching hierarchy', () => {
     expect(matchAnswer('nike', idx).kind).toBe('exact');
     expect(matchAnswer('Addidas', idx)).toMatchObject({ kind: 'alias', entry: { canonical: 'Adidas' } });
     expect(matchAnswer('Zurich', idx).entry?.canonical).toBe('Zürich');
-    expect(matchAnswer('Reeboc', idx)).toMatchObject({ kind: 'typo', entry: { canonical: 'Reebok' } });
-    expect(matchAnswer('Pumaa', idx).kind).toBe('none'); // short answers never typo-match
+    expect(matchAnswer('Reeboc', idx).entry?.canonical).toBe('Reebok');
+    expect(matchAnswer('Pumaa', idx)).toMatchObject({ kind: 'typo', entry: { canonical: 'Puma' } });
     expect(matchAnswer('banana', idx).kind).toBe('none');
     expect(matchAnswer('', idx).kind).toBe('none');
   });
-  it('short words must match exactly (no typo budget under 5 letters)', () => { expect(matchAnswer('Nik', idx).kind).toBe('none'); expect(matchAnswer('Pum', idx).kind).toBe('none'); });
+  it('very short input (≤3 letters) must match exactly', () => { expect(matchAnswer('Nik', idx).kind).toBe('none'); expect(matchAnswer('Pum', idx).kind).toBe('none'); });
   it('rejects ambiguous typos instead of guessing', () => {
     const i = buildIndex(parseAnswerSet('Berlin, Bernin2'));
     expect(matchAnswer('Bernin', i).kind).toBe('none');
@@ -41,6 +42,17 @@ describe('answer matching hierarchy', () => {
     expect(matchAnswer('x'.repeat(5000), idx).kind).toBe('none');
     expect(matchAnswer('💥 <script>', idx).kind).toBe('none');
   });
+});
+
+describe('autocorrect v2', () => {
+  const real = (id: string) => buildIndex(parseAnswerSet(QUESTIONS.find(q => q.id === id)!.answers));
+  const at = (id: string, input: string) => matchAnswer(input, real(id)).entry?.canonical;
+  it('forgives a swapped neighbour pair as one slip', () => { expect(matchAnswer('Nkie', idx).entry?.canonical).toBe('Nike'); expect(matchAnswer('Adiads', idx).entry?.canonical).toBe('Adidas'); });
+  it('ignores spacing, hyphens and word order', () => { expect(matchAnswer('sea-monkey', idx).entry?.canonical).toBe('Sea Monkey'); expect(matchAnswer('monkey sea', idx).entry?.canonical).toBe('Sea Monkey'); expect(matchAnswer('seamonkey', idx).entry?.canonical).toBe('Sea Monkey'); });
+  it('accepts sound-alike spellings (EN + DE habits)', () => { expect(at('spo-04', 'footbal')).toBeDefined(); expect(at('foo-01', 'spagetti')).toBe('spaghetti'); expect(at('foo-01', 'maccaroni')).toBe('macaroni'); expect(at('geo-13', 'kolumbien')).toBe('Colombia'); });
+  it('scales the typo budget with word length', () => { expect(at('geo-13', 'Argentinia')).toBe('Argentina'); expect(at('geo-13', 'Venezuella')).toBe('Venezuela'); expect(at('geo-13', 'Brazzil')).toBe('Brazil'); });
+  it('never guesses between two equally close answers', () => { const i = buildIndex(parseAnswerSet('Mali, Malta')); expect(matchAnswer('Malt', i).kind).toBe('none'); });
+  it('big slips must keep the first letter', () => { expect(at('geo-13', 'Xrgentina')).toBe('Argentina'); expect(matchAnswer('zzgentina', real('geo-13')).kind).toBe('none'); });
 });
 
 describe('puffer fuse rules (confirmed from reference FAQ)', () => {
