@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { api, clockOffset, type GameView } from '../api';
+import { IS_LOCAL, api, clockOffset, type GameView } from '../api';
 import { useApp } from '../store';
 import { Corner, HowTo, InstallButton, useTimeLeft } from '../components/Chrome';
 import { World } from '../components/World';
@@ -39,9 +39,9 @@ export function Home() {
         </div>
         <div className="col" style={{ marginTop: 'auto', paddingTop: 260 }}>
           <button className="link-btn" onClick={() => setHowto(true)}>{t('howto')}</button>
-          <button className="btn mode-card glow-b" style={{ borderColor: 'var(--line)' }} onClick={() => { sfx.click(); navigate('/party'); }}>
+          {!IS_LOCAL && <button className="btn mode-card glow-b" style={{ borderColor: 'var(--line)' }} onClick={() => { sfx.click(); navigate('/party'); }}>
             <span className="badge">{t('partyTag')}</span><Puffer scale={4} /><span className="name">{t('party')}</span>
-          </button>
+          </button>}
           {active && active.mode !== 'daily' && <button className="btn" onClick={() => navigate(`/play/${active.id}`)}>{t('resumeNote')} → {t('resume')}</button>}
           <button className="btn primary" disabled={busy || !daily} onClick={begin}>{done ? t('seeResult') : inProgress ? t('resume') : t('begin')}</button>
           {done && <div className="free-ribbon">{t('played')} · {daily!.played!.score} {t('pts')} · {t('nextDiveIn')} {left}</div>}

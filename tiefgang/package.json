@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Tiefgang – zweisprachiges (DE/EN) Tauch-Quiz: je seltener die Antwort, desto tiefer sinkst du.",
+  "description": "Tiefgang \u2013 zweisprachiges (DE/EN) Tauch-Quiz: je seltener die Antwort, desto tiefer sinkst du.",
   "scripts": {
     "dev": "concurrently -k \"npm:dev:server\" \"npm:dev:web\"",
     "dev:server": "tsx watch server/index.ts",
@@ -11,7 +11,8 @@
     "build": "vite build --config web/vite.config.ts",
     "start": "tsx server/index.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build:html": "vite build --config web/vite.single.config.ts && mv dist-single/single.html tiefgang.html && rmdir dist-single"
   },
   "dependencies": {
     "@fontsource/press-start-2p": "^5.1.0",
@@ -32,6 +33,7 @@
     "concurrently": "^9.0.0",
     "typescript": "^5.6.0",
     "vite": "^5.4.0",
+    "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^2.1.0"
   }
 }

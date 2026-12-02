@@ -10,3 +10,4 @@
 8. Daily question set is derived by a seeded shuffle (max 2 per category); admin can pin a set per date. Questions can repeat across days.
 9. The reveal screen shows the canonical form for autocorrected answers, the typed text otherwise.
 10. No i18n beyond EN/DE; prompts are authored in both languages by hand.
+11. **Offline HTML (`tiefgang.html`)**: single device, no server ⇒ no accounts, friends or Puffer Party; timing and scoring run in the browser (not tamper-proof, fine for personal play). Progress is lost if browser data is cleared unless exported. Opened from `file://`, routes use the URL hash.

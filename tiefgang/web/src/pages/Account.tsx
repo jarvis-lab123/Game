@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { api, clearSession, setSession, type Session } from '../api';
+import { IS_LOCAL, api, clearSession, setSession, type Session } from '../api';
 import { useApp } from '../store';
 import { fmt } from '../components/Chrome';
 import { Shell } from './Lists';
@@ -53,6 +53,23 @@ function AuthPanel({ hasProgress, onAuthed }: { hasProgress: boolean; onAuthed: 
   );
 }
 
+function LocalBackup({ lang }: { lang: string }) {
+  const [text, setText] = useState(''), [msg, setMsg] = useState('');
+  const de = lang === 'de';
+  return (
+    <div className="panel glow-b">
+      <h2>{de ? 'OFFLINE-VERSION · BACKUP' : 'OFFLINE VERSION · BACKUP'}</h2>
+      <p className="dim" style={{ marginTop: 0 }}>{de ? 'Dein Fortschritt liegt nur in diesem Browser. Sichere ihn hier, um ihn auf ein anderes Gerät zu übertragen. Konten und Freunde gibt es in der Server-Version.' : 'Your progress lives only in this browser. Back it up here to move it to another device. Accounts and friends exist in the server version.'}</p>
+      <div className="row wrap">
+        <button className="btn small" onClick={async () => { const lb = await import('../local/localBackend'); const json = lb.exportBackup(); setText(json); try { await navigator.clipboard.writeText(json); setMsg(de ? 'In Zwischenablage kopiert ✓' : 'Copied to clipboard ✓'); } catch { setMsg(de ? 'Text unten kopieren' : 'Copy the text below'); } }}>{de ? 'EXPORTIEREN' : 'EXPORT'}</button>
+        <button className="btn small" onClick={async () => { try { const lb = await import('../local/localBackend'); lb.importBackup(text); setMsg('✓'); setTimeout(() => location.reload(), 500); } catch (e: any) { setMsg(e.message); } }}>{de ? 'IMPORTIEREN' : 'IMPORT'}</button>
+      </div>
+      <textarea className="field" rows={4} value={text} onChange={e => setText(e.target.value)} aria-label="backup" style={{ marginTop: 8, fontSize: 16 }} />
+      <div className="faint" role="status">{msg}</div>
+    </div>
+  );
+}
+
 interface Dev { id: string; device: string; lastUsedAt: number; current: boolean }
 function AccountPanel({ username, onChanged }: { username: string; onChanged: () => void }) {
   const { t, reloadSession, lang } = useApp();
@@ -92,7 +109,8 @@ export function Account() {
   const row = (k: string, v: React.ReactNode) => <div className="kv"><span>{k}</span><b>{v}</b></div>;
   return (
     <Shell title={t('myProfile')} sub={lang === 'de' ? 'Dein Tauchlogbuch – gespeichert auf dem Server.' : 'Your diver’s logbook — saved on the server.'}>
-      {prof && (prof.username ? <AccountPanel username={prof.username} onChanged={() => setTick(x => x + 1)} /> : <AuthPanel hasProgress={(stats?.totalDives ?? 0) > 0} onAuthed={() => setTick(x => x + 1)} />)}
+      {IS_LOCAL && <LocalBackup lang={lang} />}
+      {!IS_LOCAL && prof && (prof.username ? <AccountPanel username={prof.username} onChanged={() => setTick(x => x + 1)} /> : <AuthPanel hasProgress={(stats?.totalDives ?? 0) > 0} onAuthed={() => setTick(x => x + 1)} />)}
       <div className="panel"><label className="pixel faint" htmlFor="nm">{t('name')}</label>
         <div className="row"><input id="nm" className="field" value={name} maxLength={20} onChange={e => setName(e.target.value)} /><button className="btn small" onClick={save}>{t('save')}</button></div>
         <div className="faint" style={{ marginTop: 6 }}>{t('friendCode')}: <b style={{ color: 'var(--gold)', fontWeight: 400, fontSize: 26 }}>{prof?.friendCode}</b> {msg}</div></div>
@@ -102,7 +120,7 @@ export function Account() {
       </div>
       <div className="panel"><h2>{t('buddies')}</h2><div className="grid2">{prof?.buddies.map(b => <div key={b.id} className="pl" style={{ opacity: b.earned ? 1 : .4 }}><b>{lang === 'de' ? b.de : b.en}</b><small>{b.days}-{lang === 'de' ? 'Tage-Serie' : 'day streak'}{b.earned ? ' ✓' : ''}</small></div>)}</div></div>
       <div className="panel"><h2>{t('recent')}</h2>{stats?.recent.length ? stats.recent.map(r => <button key={r.id} className="link-btn kv" style={{ width: '100%' }} onClick={() => navigate(`/play/${r.id}`)}><span>{r.mode}{r.date ? ` · ${r.date}` : ''}</span><b>{r.score}</b></button>) : <div className="dim">{lang === 'de' ? 'Dein Logbuch beginnt mit deinem nächsten Tauchgang.' : 'Your logbook starts with your next dive.'}</div>}</div>
-      {prof && !prof.username && <details className="panel"><summary style={{ cursor: 'pointer' }}>{t('transfer')}</summary>
+      {!IS_LOCAL && prof && !prof.username && <details className="panel"><summary style={{ cursor: 'pointer' }}>{t('transfer')}</summary>
         <div className="row"><button className="btn small" onClick={makeCode}>{t('makeCode')}</button>{mine && <b style={{ fontSize: 28, color: 'var(--gold)', fontWeight: 400 }}>{mine}</b>}</div>
         <div className="row" style={{ marginTop: 8 }}><input className="field" placeholder="CODE" value={code} onChange={e => setCode(e.target.value)} aria-label="transfer code" /><button className="btn small" onClick={restore}>{t('restore')}</button></div>
         <div className="faint" style={{ fontSize: 18, marginTop: 6 }}>{lang === 'de' ? 'Code ist 10 Minuten gültig. Auf dem neuen Gerät eingeben, um deinen Fortschritt zu übernehmen.' : 'Code is valid for 10 minutes. Enter it on your new device to carry your progress over.'}</div></details>}
@@ -119,6 +137,7 @@ export function Friends() {
   const add = async () => { try { const r = await api<{ name: string }>('/api/friends/add', { method: 'POST', body: { code } }); setMsg(`✓ ${r.name}`); setCode(''); load(); } catch (e: any) { setMsg(e.message); } };
   return (
     <Shell title={t('friends')} sub={lang === 'de' ? 'Vergleiche den Tages-Tauchgang mit Freunden – ohne Anmeldung, nur per Code.' : 'Compare the daily dive with friends — code based, no sign-in.'}>
+      {IS_LOCAL && <div className="panel" role="note">{lang === 'de' ? 'Freunde und Ranglisten brauchen den Tiefgang-Server und sind in der Offline-HTML nicht verfügbar.' : 'Friends and leaderboards need the Tiefgang server and are not available in the offline HTML.'}</div>}
       <div className="panel"><div className="pixel faint">{t('friendCode')}</div><div style={{ fontSize: 40, color: 'var(--gold)' }}>{d?.friendCode}</div>
         <div className="row" style={{ marginTop: 8 }}><input className="field" value={code} placeholder={t('enterCode')} onChange={e => setCode(e.target.value.toUpperCase())} aria-label={t('enterCode')} /><button className="btn small" onClick={add}>{t('addFriend')}</button></div><div className="faint">{msg}</div></div>
       <div className="panel"><h2>{t('board')}</h2>{d?.finishedToday ? d.board.map((b, i) => <div className="kv" key={b.id}><span>{i + 1}. {b.name}{b.me ? ' ★' : ''}</span><b>{b.today}</b></div>) : <div className="dim">{t('boardLocked')}</div>}</div>

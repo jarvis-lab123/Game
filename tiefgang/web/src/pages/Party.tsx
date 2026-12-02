@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
-import { getSession } from '../api';
+import { IS_LOCAL, getSession } from '../api';
 import { useApp } from '../store';
 import { Corner } from '../components/Chrome';
 import { World } from '../components/World';
@@ -25,6 +25,7 @@ export function Party() {
   const me = session?.playerId;
 
   useEffect(() => {
+    if (IS_LOCAL) return;
     const s = io({ path: '/socket.io', auth: { token: getSession()?.token, lang }, transports: ['websocket', 'polling'] });
     s.on('connect', () => { setConnected(true); s.emit('party:rooms', null, setRooms); });
     s.on('disconnect', () => setConnected(false));
@@ -52,8 +53,9 @@ export function Party() {
       <main className="screen"><div className="col" style={{ paddingTop: 64 }}>
         <h1 className="title" style={{ fontSize: 'clamp(20px,6vw,30px)', animation: 'none' }}>{t('party')}</h1>
         <p className="sub" style={{ color: '#9fd6ff' }}>{lang === 'de' ? 'Gib den Kugelfisch weiter, bevor er platzt. Wer zuletzt übrig bleibt, gewinnt.' : 'Pass the puffer before it pops. Last one floating wins.'}</p>
-        {!connected && <div className="panel dim">{t('loading')}</div>}
-        {!room && connected && (
+        {IS_LOCAL && <div className="panel" role="note">{lang === 'de' ? 'Puffer-Party braucht den Tiefgang-Server (Mehrspieler in Echtzeit). In dieser Offline-HTML-Datei ist sie nicht enthalten – starte `npm start` oder nutze die Server-Version.' : 'Puffer Party needs the Tiefgang server (realtime multiplayer). It is not part of this offline HTML file — run `npm start` or use the server version.'}</div>}
+        {!IS_LOCAL && !connected && <div className="panel dim">{t('loading')}</div>}
+        {!IS_LOCAL && !room && connected && (
           <>
             <div className="panel"><h2>{t('host')}</h2>
               <div className="row wrap"><button className={`btn small ${visibility === 'public' ? 'glow-b' : ''}`} aria-pressed={visibility === 'public'} onClick={() => setVisibility('public')}>{t('publicRoom')}</button><button className="btn small" aria-pressed={visibility === 'private'} onClick={() => setVisibility('private')} style={visibility === 'private' ? { borderColor: 'var(--line)' } : undefined}>{t('privateRoom')}</button></div>
