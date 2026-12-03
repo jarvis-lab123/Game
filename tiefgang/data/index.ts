@@ -6,7 +6,9 @@ import { Q4 } from './questions-4';
 import { Q5 } from './questions-5';
 import { Q6 } from './questions-6';
 import { Q7 } from './questions-7';
+import { Q8 } from './questions-8';
 import { EXTRAS } from './extras';
+import { GENERATED } from './generated';
 
 /** Merge extra answers group-wise (6 tier groups). An answer already present in a more common group keeps that tier. */
 function merge(base: string, extra: string): string {
@@ -23,5 +25,5 @@ function merge(base: string, extra: string): string {
   });
   return out.join(' | ');
 }
-const ALL = [...Q1, ...Q2, ...Q3, ...Q4, ...Q5, ...Q6, ...Q7];
+const ALL = [...Q1, ...Q2, ...Q3, ...Q4, ...Q5, ...Q6, ...Q7, ...Q8, ...GENERATED];
 export const QUESTIONS: QuestionDef[] = ALL.map(q => (EXTRAS[q.id] ? { ...q, answers: merge(q.answers, EXTRAS[q.id]) } : q));

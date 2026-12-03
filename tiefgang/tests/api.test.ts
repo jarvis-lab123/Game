@@ -33,18 +33,30 @@ describe('API: session + daily dive', () => {
     const r = await j(`/api/game/${gameId}/answer`, { method: 'POST', headers: H(token), body: JSON.stringify({ answer: 'x' }) });
     expect(r.status).toBe(425);
   });
+  it('not found = wrong but retryable: 4 free retries, the 5th wrong try counts as not found (0 points)', async () => {
+    const view0 = (await j(`/api/game/${gameId}`, { headers: H(token) })).body;
+    await new Promise(r => setTimeout(r, Math.max(0, view0.current.startsAt - Date.now()) + 50));
+    for (let k = 1; k <= 4; k++) {
+      const r = await j(`/api/game/${gameId}/answer`, { method: 'POST', headers: H(token), body: JSON.stringify({ answer: 'zzzz-not-an-answer' }) });
+      expect(r.status).toBe(200); expect(r.body.miss).toEqual({ raw: 'zzzz-not-an-answer', left: 5 - k }); expect(r.body.answers).toHaveLength(0); expect(r.body.phase).toBe('asking');
+    }
+    const last = await j(`/api/game/${gameId}/answer`, { method: 'POST', headers: H(token), body: JSON.stringify({ answer: 'zzzz-not-an-answer' }) });
+    expect(last.body.miss).toBeUndefined(); expect(last.body.answers).toHaveLength(1); expect(last.body.answers[0].points).toBe(0); expect(last.body.phase).toBe('revealed');
+    expect((await j(`/api/game/${gameId}/answer`, { method: 'POST', headers: H(token), body: JSON.stringify({ answer: 'again' }) })).status).toBe(409);
+  });
   it('plays all 7 prompts server-side; score never comes from the client', async () => {
-    let view = (await j(`/api/game/${gameId}`, { headers: H(token) })).body;
-    for (let i = 0; i < 7; i++) {
+    let view = (await j(`/api/game/${gameId}/next`, { method: 'POST', headers: H(token), body: '{}' })).body;
+    for (let i = 1; i < 7; i++) {
       await new Promise(r => setTimeout(r, Math.max(0, view.current.startsAt - Date.now()) + 50));
-      const r = await j(`/api/game/${gameId}/answer`, { method: 'POST', headers: H(token), body: JSON.stringify({ answer: 'zzzz-not-an-answer', score: 9999, points: 100 }) });
-      expect(r.status).toBe(200); expect(r.body.answers[i].points).toBe(0);
+      let r: any;
+      for (let k = 0; k < 5; k++) { r = await j(`/api/game/${gameId}/answer`, { method: 'POST', headers: H(token), body: JSON.stringify({ answer: 'zzzz-not-an-answer', score: 9999, points: 100 }) }); expect(r.status).toBe(200); if (!r.body.miss) break; }
+      expect(r.body.answers[i].points).toBe(0);
       const dup = await j(`/api/game/${gameId}/answer`, { method: 'POST', headers: H(token), body: JSON.stringify({ answer: 'again' }) });
       expect(dup.status).toBe(409);
       view = (await j(`/api/game/${gameId}/next`, { method: 'POST', headers: H(token), body: '{}' })).body;
     }
     expect(view.status).toBe('complete'); expect(view.score).toBe(0); expect(view.answers).toHaveLength(7);
-  }, 60_000);
+  }, 90_000);
   it('statistics are calculated from stored games', async () => {
     const s = (await j('/api/player/statistics', { headers: H(token) })).body;
     expect(s.totalDives).toBe(1); expect(s.dailyDives).toBe(1); expect(s.currentStreak).toBe(1);

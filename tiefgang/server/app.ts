@@ -10,6 +10,7 @@ import type { Lang } from '../shared/types';
 
 const INTRO_MS = Number(process.env.GAME_INTRO_MS ?? 3000);           // "descending · the clock starts in 3"
 const PROMPT_MS = SECONDS_PER_PROMPT * 1000;
+const MAX_TRIES = 5;             // wrong attempts per prompt before it counts as not found
 const GRACE_MS = 1500;           // network latency allowance after the deadline
 
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN ?? (process.env.NODE_ENV === 'production' ? '' : 'dev-admin');
@@ -85,7 +86,7 @@ function gameView(g: GameRow, lang: Lang) {
     id: g.id, mode: g.mode, ref: g.ref, date: g.game_date, total: ids.length, idx: g.idx, status: g.status, phase,
     score: g.score, depth: depthForScore(g.score), serverNow: now(),
     current: q && (armed || answeredCurrent) ? { idx: g.idx, promptId: q.id, prompt: promptText(q, lang), startsAt: g.q_starts_at, deadline: g.q_deadline } : null,
-    answers, completedAt: g.completed_at,
+    answers, completedAt: g.completed_at, tries: g.tries ?? 0, maxTries: MAX_TRIES,
   };
 }
 function ownGame(req: Request, res: Response): GameRow | null {
@@ -272,7 +273,7 @@ export function createApp() {
   app.post('/api/game/:id/preview', auth, limit('preview', 120, 60_000), (req, res) => {
     const g = ownGame(req, res); if (!g) return;
     const ids: string[] = JSON.parse(g.question_ids);
-    res.json({ correction: previewCorrection(ids[g.idx], String(req.body?.answer ?? '')) });
+    res.json(previewCorrection(ids[g.idx], String(req.body?.answer ?? '')));
   });
   app.post('/api/game/:id/answer', auth, limit('answer', 120, 60_000), (req, res) => {
     let g = ownGame(req, res); if (!g) return;
@@ -284,14 +285,23 @@ export function createApp() {
     if (get('SELECT 1 FROM game_answers WHERE game_id = ? AND idx = ?', g.id, g.idx)) return res.status(409).json({ error: 'duplicate', game: gameView(g, req.lang) });
     const t = now();
     if (t < g.q_starts_at - 400) return fail(res, 425, 'too_early', 'The clock has not started');
-    recordAnswer(g, raw, t > g.q_deadline + GRACE_MS);
+    const timedOut = t > g.q_deadline + GRACE_MS;
+    if (!timedOut) {
+      // not found = WRONG, but the same prompt can be tried again while time is left (max MAX_TRIES wrong tries)
+      const qid = (JSON.parse(g.question_ids) as string[])[g.idx];
+      if (evaluate(qid, raw).tier === 'none' && t < g.q_deadline && g.tries + 1 < MAX_TRIES) {
+        run('UPDATE games SET tries = tries + 1 WHERE id = ?', g.id);
+        return res.json({ ...gameView(get('SELECT * FROM games WHERE id = ?', g.id)!, req.lang), miss: { raw: raw.slice(0, 256), left: MAX_TRIES - (g.tries + 1) } });
+      }
+    }
+    recordAnswer(g, raw, timedOut);
     res.json(gameView(get('SELECT * FROM games WHERE id = ?', g.id)!, req.lang));
   });
   app.post('/api/game/:id/next', auth, (req, res) => {
     let g = ownGame(req, res); if (!g) return;
     g = settle(g);
     if (!get('SELECT 1 FROM game_answers WHERE game_id = ? AND idx = ?', g.id, g.idx)) return fail(res, 409, 'unanswered', 'Answer the current prompt first');
-    if (g.status === 'active') { run('UPDATE games SET idx = idx + 1, q_starts_at = NULL, q_deadline = NULL WHERE id = ?', g.id); armCurrent({ ...g, idx: g.idx + 1 }); }
+    if (g.status === 'active') { run('UPDATE games SET idx = idx + 1, tries = 0, q_starts_at = NULL, q_deadline = NULL WHERE id = ?', g.id); armCurrent({ ...g, idx: g.idx + 1 }); }
     res.json(gameView(get('SELECT * FROM games WHERE id = ?', g.id)!, req.lang));
   });
 

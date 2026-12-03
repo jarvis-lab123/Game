@@ -18,8 +18,8 @@ await page.locator('.btn.primary').click({ force: true });
 let seen = 0;
 for (let i = 0; i < 7; i++) {
   await page.waitForSelector('.answer-form input', { timeout: 15000 });
-  await page.fill('.answer-form input', i % 2 ? 'definitely-not-an-answer' : (await page.locator('.prompt-card .q').innerText()).includes('Africa') ? 'Egypt' : 'zzz');
-  await page.keyboard.press('Enter'); await page.waitForSelector('.reveal', { timeout: 8000 }); seen++;
+  for (let k = 0; k < 6; k++) { await page.fill('.answer-form input', 'zzz-nonsense-' + k); await page.keyboard.press('Enter'); const r = await Promise.race([page.waitForSelector('.reveal', { timeout: 4000 }).then(() => 'reveal'), page.waitForSelector('.miss', { timeout: 4000 }).then(() => 'miss')]).catch(() => 'none'); if (r === 'reveal') break; await page.waitForTimeout(120); }
+  await page.waitForSelector('.reveal', { timeout: 8000 }); seen++;
   await page.locator('.reveal .btn.primary').click();
 }
 ok(seen === 7, 'played 7 prompts offline');

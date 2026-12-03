@@ -13,6 +13,12 @@
 - `previewCorrection:true` is sent while typing (INFERRED: autocorrect preview line).
 - Scoring is server-side; the client only displays.
 
+## Wrong tries (ours, ASSUMED)
+An answer that is not found counts as **wrong** and the same prompt stays open: red “FALSCH” feedback, the text stays selected, the clock keeps running, up to **5 wrong tries** per prompt (the 5th, or any wrong answer at expiry, is recorded as NOT FOUND = 0). Server: `POST /api/game/:id/answer` returns `miss: {raw, left}` without recording; local build identical.
+
+## Autocorrect (ours, visible)
+While typing, the preview shows the **autocorrect line** (“Brazzil” → *Brazil*, tap or Enter applies it and the field is replaced) or **did-you-mean chips** for bigger slips / half-typed words (`suggestAnswers`, never tiers or points); Tab accepts. The reveal states “Autokorrektur: raw → name”. Tolerance (silent matching) and autocorrect (visible correction) are separate: see below.
+
 ## Autocorrect v2 (ours)
 Pipeline in `shared/match.ts`: exact → alias → umlaut/diacritic fold → spacing/hyphen-insensitive → word order → plural/suffix → **sound-alike skeleton** (EN+DE spelling habits: ph/f, ck/k, sch/s, v/w, c/k …, only if it points to ONE answer) → **Damerau-Levenshtein typo matching** (swapped neighbours cost 1) with a length-scaled budget (≤3 letters exact, 4–7: 1 slip, 8–11: 2, 12+: 3; bigger slips must keep the first letter) → refuse when two different answers are equally close. The typed-text preview line shows the matched name without revealing points. Covered by `tests/unit.test.ts` (autocorrect v2).
 

@@ -26,6 +26,7 @@ export function selectDaily(poolIn: QuestionDef[], date: string): string[] {
   while (picked.length < PROMPTS_PER_DIVE && guard++ < 5000) {
     const q = pool[Math.floor(rnd() * pool.length)];
     if (picked.includes(q) || (perCat.get(q.category) ?? 0) >= 2) continue;
+    if (q.id.startsWith('gen-') && picked.some(p => p.id.startsWith('gen-'))) continue;      // at most ONE generated (list-based) question per dive, rest hand-written
     picked.push(q); perCat.set(q.category, (perCat.get(q.category) ?? 0) + 1);
   }
   return picked.map(q => q.id);

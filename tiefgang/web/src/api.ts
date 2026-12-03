@@ -1,9 +1,11 @@
 import type { Lang } from '@shared/types';
 export interface Session { playerId: string; token: string; name: string; friendCode: string; username?: string | null; }
 export interface AnswerView { idx: number; promptId: string; prompt: string; raw: string; canonical: string | null; tier: string; points: number; corrected: boolean; timedOut: boolean; blurb: string; }
+export interface Miss { raw: string; left: number }
+export type AnswerResponse = GameView & { miss?: Miss };
 export interface GameView {
   id: string; mode: string; ref: string; date: string | null; total: number; idx: number; status: 'active' | 'complete'; phase: 'idle' | 'asking' | 'revealed' | 'done';
-  score: number; depth: number; serverNow: number; current: { idx: number; promptId: string; prompt: string; startsAt: number | null; deadline: number | null } | null; answers: AnswerView[]; completedAt: number | null;
+  score: number; depth: number; serverNow: number; current: { idx: number; promptId: string; prompt: string; startsAt: number | null; deadline: number | null } | null; answers: AnswerView[]; completedAt: number | null; tries?: number; maxTries?: number;
 }
 declare const __LOCAL__: boolean;
 /** true in the offline single-file HTML build (no server, state in localStorage). */

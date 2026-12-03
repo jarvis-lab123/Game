@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildIndex, matchAnswer, normalize, parseAnswerSet, levenshtein } from '../shared/match';
+import { suggestAnswers, buildIndex, matchAnswer, normalize, parseAnswerSet, levenshtein } from '../shared/match';
 import { TIERS, pointsFor, MAX_DIVE_SCORE } from '../shared/scoring';
 import { depthForScore, zoneForDepth } from '../shared/depth';
 import { QUESTIONS } from '../data';
@@ -53,6 +53,17 @@ describe('autocorrect v2', () => {
   it('scales the typo budget with word length', () => { expect(at('geo-13', 'Argentinia')).toBe('Argentina'); expect(at('geo-13', 'Venezuella')).toBe('Venezuela'); expect(at('geo-13', 'Brazzil')).toBe('Brazil'); });
   it('never guesses between two equally close answers', () => { const i = buildIndex(parseAnswerSet('Mali, Malta')); expect(matchAnswer('Malt', i).kind).toBe('none'); });
   it('big slips must keep the first letter', () => { expect(at('geo-13', 'Xrgentina')).toBe('Argentina'); expect(matchAnswer('zzgentina', real('geo-13')).kind).toBe('none'); });
+});
+
+describe('did-you-mean suggestions', () => {
+  const real = (id: string) => buildIndex(parseAnswerSet(QUESTIONS.find(q => q.id === id)!.answers));
+  it('suggests near answers for things the matcher refuses', () => {
+    expect(suggestAnswers('Argentini', real('geo-13'))).toContain('Argentina');
+    expect(suggestAnswers('Venzuela', real('geo-13'))).toContain('Venezuela');
+    expect(suggestAnswers('Parag', real('geo-13'))).toContain('Paraguay');   // half-typed word
+  });
+  it('suggests nothing for gibberish or very short input', () => { expect(suggestAnswers('qqqqqqqq', real('geo-13'))).toEqual([]); expect(suggestAnswers('ab', real('geo-13'))).toEqual([]); });
+  it('never returns more than the requested number', () => { expect(suggestAnswers('Colom', real('geo-13'), 2).length).toBeLessThanOrEqual(2); });
 });
 
 describe('puffer fuse rules (confirmed from reference FAQ)', () => {

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { TIERS, TIER_BY_ID, TIER_ORDER, SECONDS_PER_PROMPT, type TierId } from '@shared/scoring';
-import { api, ApiError, clockOffset, type GameView } from '../api';
+import { api, ApiError, clockOffset, type AnswerResponse, type GameView, type Miss } from '../api';
 import { useApp, useServerClock } from '../store';
 import { Corner, fmt, useCountUp } from '../components/Chrome';
 import { World, travelFor } from '../components/World';
@@ -27,7 +27,9 @@ export function Play({ id }: { id: string }) {
   const [g, setG] = useState<GameView | null>(null);
   const [offset, setOffset] = useState(0);
   const [text, setText] = useState('');
-  const [preview, setPreview] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ correction: string | null; suggestions: string[] } | null>(null);
+  const [miss, setMiss] = useState<Miss | null>(null);
+  const [wrongKey, setWrongKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [showResults, setShowResults] = useState(false);
   const [err, setErr] = useState('');
@@ -54,7 +56,7 @@ export function Play({ id }: { id: string }) {
 
   // arm the first / next prompt when the server says nothing is running
   useEffect(() => { if (g && g.status === 'active' && g.phase === 'idle') api<GameView>(`/api/game/${g.id}/arm`, { method: 'POST', body: {} }).then(apply).catch(() => {}); }, [g?.phase, g?.id]);
-  useEffect(() => { setText(''); setPreview(null); sentRef.current = ''; lastTick.current = -1; }, [key]);
+  useEffect(() => { setText(''); setPreview(null); setMiss(null); sentRef.current = ''; lastTick.current = -1; }, [key]);
 
   const asking = g?.phase === 'asking' && cur && cur.startsAt && cur.deadline;
   const untilStart = asking ? Math.max(0, Math.ceil((cur!.startsAt! - now) / 1000)) : 0;
@@ -67,27 +69,36 @@ export function Play({ id }: { id: string }) {
 
   const submit = useCallback(async (auto = false) => {
     if (!g || !cur || busy || sentRef.current === key) return;
+    if (!text.trim() && !auto) return;
     sentRef.current = key; setBusy(true);
+    if (preview?.correction && !auto) setText(preview.correction);      // visible autocorrect: the field is replaced right away
     try {
-      const v = await api<GameView>(`/api/game/${g.id}/answer`, { method: 'POST', body: { answer: text } });
+      const v = await api<AnswerResponse>(`/api/game/${g.id}/answer`, { method: 'POST', body: { answer: text } });
+      apply(v);
+      if (v.miss) {                                                       // not found = WRONG, same prompt, try again
+        sentRef.current = ''; setMiss(v.miss); setWrongKey(k => k + 1); sfx.miss();
+        setTimeout(() => { inputRef.current?.focus(); inputRef.current?.select(); }, 30);
+        return;
+      }
       const a = v.answers[v.answers.length - 1];
-      apply(v); sfx.submit();
+      sfx.submit();
       setTimeout(() => { if (a.timedOut) sfx.timeout(); else if (a.points === 0) sfx.miss(); else sfx.tier(TIER_ORDER.indexOf(a.tier as TierId) + 1); }, 220);
     } catch (e) {
       if (e instanceof ApiError && e.status === 409 && e.body?.game) apply(e.body.game);
       else if (e instanceof ApiError && e.status === 425) { sentRef.current = ''; }
       else { sentRef.current = ''; setErr(t('error')); }
-    } finally { setBusy(false); void auto; }
-  }, [g, cur, busy, key, text, apply, t]);
-  // when the authoritative deadline passes, the typed text (if any) is submitted automatically
-  useEffect(() => { if (started && leftMs <= 0) void submit(true); }, [started, leftMs <= 0]);
+    } finally { setBusy(false); }
+  }, [g, cur, busy, key, text, preview, apply, t]);
+  // when the authoritative deadline passes, the typed text (if any) is submitted automatically (final)
+  useEffect(() => { if (started && leftMs <= 0) void submit(true); }, [started, leftMs <= 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // autocorrect preview (shows only the matched name, never tier or points)
+  // autocorrect: the name the input will be corrected to, or "did you mean" chips (never tiers or points)
   useEffect(() => {
     if (!started || text.trim().length < 3 || !g) { setPreview(null); return; }
-    const h = setTimeout(() => { api<{ correction: string | null }>(`/api/game/${g.id}/preview`, { method: 'POST', body: { answer: text } }).then(r => setPreview(r.correction)).catch(() => setPreview(null)); }, 350);
+    const h = setTimeout(() => { api<{ correction: string | null; suggestions?: string[] }>(`/api/game/${g.id}/preview`, { method: 'POST', body: { answer: text } }).then(r => setPreview({ correction: r.correction, suggestions: r.suggestions ?? [] })).catch(() => setPreview(null)); }, 250);
     return () => clearTimeout(h);
-  }, [text, started, g?.id]);
+  }, [text, started, g?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const take = (s: string) => { setText(s); setMiss(null); setPreview(null); inputRef.current?.focus(); };
 
   const next = async () => {
     if (!g) return; sfx.descend();
@@ -141,10 +152,15 @@ export function Play({ id }: { id: string }) {
                   <div className={`timer ${leftSec <= 5 ? 'low' : ''}`} role="timer" aria-label={`${leftSec}s`}>{leftSec}</div>
                   <div className={`timerbar ${leftSec <= 5 ? 'low' : ''}`}><i style={{ width: `${(leftMs / (SECONDS_PER_PROMPT * 1000)) * 100}%` }} /></div>
                   <form className="answer-form" style={{ marginTop: 12 }} onSubmit={e => { e.preventDefault(); void submit(); }}>
-                    <input ref={inputRef} value={text} maxLength={256} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder={t('typeHere')} aria-label={cur.prompt} onChange={e => setText(e.target.value)} disabled={busy} />
+                    <input key={`in${wrongKey}`} ref={inputRef} className={miss ? 'wrong' : ''} value={text} maxLength={256} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder={t('typeHere')} aria-label={cur.prompt} onChange={e => { setText(e.target.value); setMiss(null); }}
+                      onKeyDown={e => { if (e.key === 'Tab') { const s = preview?.correction ?? preview?.suggestions[0]; if (s) { e.preventDefault(); take(s); } } }} disabled={busy} />
                     <button className="btn" type="submit" disabled={busy || !text.trim()}>{t('submit')}</button>
                   </form>
-                  <div className="preview" aria-live="polite">{preview && `↳ ${t('didYouMean')} “${preview}”`}</div>
+                  <div className="feedback" aria-live="polite">
+                    {miss && <div className="miss" key={`m${wrongKey}`} role="alert">✗ {t('wrongTry')} · {miss.left} {t('triesLeft')} — {t('tryAgain')}</div>}
+                    {preview?.correction && <div className="autocorrect"><b>✓ {t('autocorrect')}:</b> “{text}” → <button type="button" className="chip ok" onClick={() => take(preview.correction!)}>{preview.correction}</button></div>}
+                    {!preview?.correction && !!preview?.suggestions.length && <div className="suggest">{t('didYouMean')}: {preview.suggestions.map(s => <button type="button" className="chip" key={s} onClick={() => take(s)}>{s}</button>)}?</div>}
+                  </div>
                 </>
               )}
             </div>
@@ -156,6 +172,7 @@ export function Play({ id }: { id: string }) {
               <div className="tier">{last.timedOut ? t('timeUp') : (lang === 'de' ? TIER_BY_ID[last.tier as TierId].de : TIER_BY_ID[last.tier as TierId].en)}</div>
               <div className="ans">{last.timedOut ? '' : `“${last.canonical && last.corrected ? last.canonical : last.raw}”`}</div>
               <div className="gain">{last.points > 0 ? <>+<b>{last.points}</b> {t('pts')} · {t('sink')} {last.points * 10}m</> : t('stay')}</div>
+              {last.corrected && last.canonical && last.raw.trim().toLowerCase() !== last.canonical.toLowerCase() && <div className="blurb" style={{ color: 'var(--t-schooler)' }}>✓ {t('autocorrect')}: “{last.raw}” → “{last.canonical}”</div>}
               <div className="blurb">{last.blurb}</div>
               <div className="ladder panel" style={{ marginTop: 14 }}>
                 {TIERS.filter(x => x.id !== 'none').map(x => <div key={x.id} className={x.id === last.tier ? 'on' : ''} style={{ ['--c' as any]: tierColor(x.id) }}>{lang === 'de' ? x.de : x.en} · {x.points}</div>)}

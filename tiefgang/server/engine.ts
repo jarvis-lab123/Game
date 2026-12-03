@@ -1,7 +1,7 @@
 // Game engine: question store, daily selection, answer evaluation. All scoring is server-side.
 import { QUESTIONS } from '../data';
 import { PACKS } from '../data/packs';
-import { buildIndex, matchAnswer, parseAnswerSet, normalize, type Index } from '../shared/match';
+import { buildIndex, matchAnswer, parseAnswerSet, normalize, suggestAnswers, type Index } from '../shared/match';
 import { TIER_BY_ID, PROMPTS_PER_DIVE, type TierId } from '../shared/scoring';
 import type { QuestionDef, Lang } from '../shared/types';
 import { all, get, run } from './db';
@@ -42,7 +42,7 @@ export function questionsForUnlimited(playerId: string): string[] {
   const out: QuestionDef[] = [];
   const perCat = new Map<string, number>();
   const shuffled = [...fresh].sort(() => Math.random() - 0.5);
-  for (const q of shuffled) { if (out.length >= PROMPTS_PER_DIVE) break; if ((perCat.get(q.category) ?? 0) >= 2) continue; out.push(q); perCat.set(q.category, (perCat.get(q.category) ?? 0) + 1); }
+  for (const q of shuffled) { if (out.length >= PROMPTS_PER_DIVE) break; if ((perCat.get(q.category) ?? 0) >= 2) continue; if (q.id.startsWith('gen-') && out.some(o => o.id.startsWith('gen-'))) continue; out.push(q); perCat.set(q.category, (perCat.get(q.category) ?? 0) + 1); }
   for (const q of shuffled) { if (out.length >= PROMPTS_PER_DIVE) break; if (!out.includes(q)) out.push(q); }
   return out.map(q => q.id);
 }
@@ -65,12 +65,13 @@ export function evaluate(questionId: string, raw: string): Evaluation {
   if (!m.entry) return { accepted: false, tier: 'none', points: 0, canonical: null, corrected: false, kind: 'none' };
   return { accepted: true, tier: m.entry.tier, points: TIER_BY_ID[m.entry.tier].points, canonical: m.entry.canonical, corrected: m.kind !== 'exact', kind: m.kind };
 }
-/** Autocorrect preview shows only the matched name, never tier or points. */
-export function previewCorrection(questionId: string, raw: string): string | null {
+/** Autocorrect preview: the name the input will be corrected to (if any) and "did you mean" candidates. Never tiers or points. */
+export function previewCorrection(questionId: string, raw: string): { correction: string | null; suggestions: string[] } {
   const q = store.get(questionId);
-  if (!q) return null;
-  const m = matchAnswer(raw.slice(0, 256), q.index);
-  return m.entry && m.kind !== 'exact' ? m.entry.canonical : null;
+  if (!q) return { correction: null, suggestions: [] };
+  const text = raw.slice(0, 256); const m = matchAnswer(text, q.index);
+  if (m.entry) return { correction: m.kind !== 'exact' ? m.entry.canonical : null, suggestions: [] };
+  return { correction: null, suggestions: suggestAnswers(text, q.index) };
 }
 export const randomQuestion = (): QuestionDef => { const a = allQuestions(); return a[Math.floor(Math.random() * a.length)]; };
 export { run };

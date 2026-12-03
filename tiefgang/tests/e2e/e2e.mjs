@@ -32,11 +32,17 @@ for (let i = 0; i < 7; i++) {
   const prompt = await page.locator('.prompt-card .q').innerText();
   ok(prompt.length > 8, `prompt ${i + 1} shown: ${prompt.slice(0, 50)}`);
   await page.fill('.answer-form input', plan[i][0]);
-  if (i === 5) { await page.waitForTimeout(700); ok((await page.locator('.preview').innerText()).includes('gnocchi'), 'autocorrect preview shows matched name only'); }
+  if (i === 5) { await page.waitForTimeout(700); ok((await page.locator('.autocorrect').innerText()).includes('gnocchi'), 'autocorrect line shows “Gnochi” → gnocchi (no points revealed)'); }
   await page.keyboard.press('Enter');
+  if (plan[i][2] === 0) {                       // not found = WRONG, same prompt, try again (max 5 tries)
+    await page.waitForSelector('.miss', { timeout: 5000 }); ok((await page.locator('.miss').innerText()).includes('FALSCH'), 'not found shows FALSCH and keeps the same prompt');
+    ok((await page.locator('.prompt-card .q').innerText()) === prompt, 'same prompt stays after a wrong try');
+    for (let k = 0; k < 4; k++) { await page.waitForTimeout(150); const done = await page.locator('.reveal').count(); if (done) break; await page.fill('.answer-form input', plan[i][0] + k); await page.keyboard.press('Enter'); }
+  }
   await page.waitForSelector('.reveal', { timeout: 8000 }).catch(async e => { await page.screenshot({ path: OUT + `e2e-fail-${i}.png` }); throw e; });
   const txt = await page.locator('.reveal').innerText(); total += plan[i][2];
   ok(plan[i][2] === 0 ? txt.includes('keine Tiefe') : txt.includes(`+${plan[i][2]}`), `reveal ${i + 1}: +${plan[i][2]} (${plan[i][0]})`);
+  if (i === 5) ok(txt.includes('Autokorrektur'), 'reveal says it was autocorrected');
   if (i === 1) await page.screenshot({ path: OUT + 'e2e-reveal-de.png' });
   await page.locator('.reveal .btn.primary').click();
 }

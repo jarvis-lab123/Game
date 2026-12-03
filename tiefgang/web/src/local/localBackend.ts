@@ -2,7 +2,7 @@
 // but every rule runs in the browser and state lives in localStorage. Trust model: personal, single device.
 import { QUESTIONS } from '../../../data';
 import { PACKS } from '../../../data/packs';
-import { buildIndex, matchAnswer, normalize, parseAnswerSet, type Index } from '@shared/match';
+import { buildIndex, matchAnswer, normalize, parseAnswerSet, suggestAnswers, type Index } from '@shared/match';
 import { PROMPTS_PER_DIVE, SECONDS_PER_PROMPT, TIER_BY_ID, type TierId } from '@shared/scoring';
 import { depthForScore } from '@shared/depth';
 import { dateFromDayNumber, dayNumber, etDate, nextResetMs, selectDaily, splitChapters } from '@shared/daily';
@@ -10,11 +10,12 @@ import type { Lang } from '@shared/types';
 
 const KEY = 'tg.local.v1';
 // tests may shorten the 3 s intro via localStorage 'tg.intro' (ms)
+const MAX_TRIES = 5; // wrong attempts per prompt before it counts as not found
 const INTRO_MS = Number(typeof localStorage !== 'undefined' ? localStorage.getItem('tg.intro') ?? 3000 : 3000), PROMPT_MS = SECONDS_PER_PROMPT * 1000, GRACE_MS = 1500;
 class LocalError extends Error { constructor(public status: number, public code: string, message: string, public body?: any) { super(message); } }
 
 interface Ans { idx: number; qid: string; raw: string; canonical: string | null; tier: TierId; points: number; corrected: boolean; timedOut: boolean; at: number; }
-interface Game { id: string; mode: string; ref: string; date: string | null; qids: string[]; idx: number; startsAt: number | null; deadline: number | null; score: number; status: 'active' | 'complete'; answers: Ans[]; createdAt: number; completedAt: number | null; }
+interface Game { tries: number; id: string; mode: string; ref: string; date: string | null; qids: string[]; idx: number; startsAt: number | null; deadline: number | null; score: number; status: 'active' | 'complete'; answers: Ans[]; createdAt: number; completedAt: number | null; }
 interface State { player: { id: string; name: string; friendCode: string }; games: Record<string, Game>; packs: Record<string, number>; settings: Record<string, unknown>; }
 
 const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
@@ -67,11 +68,11 @@ function view(g: Game, lang: Lang) {
     score: g.score, depth: depthForScore(g.score), serverNow: Date.now(),
     current: armed || answered ? { idx: g.idx, promptId: g.qids[g.idx], prompt: ptext(g.qids[g.idx], lang), startsAt: g.startsAt, deadline: g.deadline } : null,
     answers: g.answers.map(a => ({ idx: a.idx, promptId: a.qid, prompt: ptext(a.qid, lang), raw: a.raw, canonical: a.canonical, tier: a.tier, points: a.points, corrected: a.corrected, timedOut: a.timedOut, blurb: lang === 'de' ? TIER_BY_ID[a.tier].blurbDe : TIER_BY_ID[a.tier].blurbEn })),
-    completedAt: g.completedAt,
+    completedAt: g.completedAt, tries: g.tries ?? 0, maxTries: MAX_TRIES,
   };
 }
 function create(mode: string, ref: string, date: string | null, qids: string[]): Game {
-  const g: Game = { id: rid(), mode, ref, date, qids, idx: 0, startsAt: null, deadline: null, score: 0, status: 'active', answers: [], createdAt: Date.now(), completedAt: null };
+  const g: Game = { tries: 0, id: rid(), mode, ref, date, qids, idx: 0, startsAt: null, deadline: null, score: 0, status: 'active', answers: [], createdAt: Date.now(), completedAt: null };
   arm(g); S.games[g.id] = g; save(); return g;
 }
 const done = () => Object.values(S.games).filter(g => g.status === 'complete');
@@ -98,7 +99,7 @@ function unlimitedQuestions(): string[] {
   const seen = new Set(Object.values(S.games).filter(g => g.mode === 'unlimited').flatMap(g => g.answers.map(a => a.qid)).slice(-70));
   let pool = QUESTIONS.filter(q => !seen.has(q.id)); if (pool.length < PROMPTS_PER_DIVE) pool = [...QUESTIONS];
   const sh = [...pool].sort(() => Math.random() - 0.5); const out: string[] = []; const cat = new Map<string, number>();
-  for (const q of sh) { if (out.length >= PROMPTS_PER_DIVE) break; if ((cat.get(q.category) ?? 0) >= 2) continue; out.push(q.id); cat.set(q.category, (cat.get(q.category) ?? 0) + 1); }
+  for (const q of sh) { if (out.length >= PROMPTS_PER_DIVE) break; if ((cat.get(q.category) ?? 0) >= 2) continue; if (q.id.startsWith('gen-') && out.some(o => o.startsWith('gen-'))) continue; out.push(q.id); cat.set(q.category, (cat.get(q.category) ?? 0) + 1); }
   for (const q of sh) { if (out.length >= PROMPTS_PER_DIVE) break; if (!out.includes(q.id)) out.push(q.id); }
   return out;
 }
@@ -135,16 +136,22 @@ export async function localApi(path: string, init: { method?: string; body?: any
     if (!act) return view(g, lang);
     settle(g);
     if (act === 'arm') { if (g.status === 'active' && !g.startsAt && !g.answers.some(a => a.idx === g.idx)) { arm(g); save(); } return view(g, lang); }
-    if (act === 'preview') { const m2 = matchAnswer(String(b.answer ?? '').slice(0, 256), index(g.qids[g.idx])); return { correction: m2.entry && m2.kind !== 'exact' ? m2.entry.canonical : null }; }
+    if (act === 'preview') {
+      const text = String(b.answer ?? '').slice(0, 256), ix = index(g.qids[g.idx]); const m2 = matchAnswer(text, ix);
+      return m2.entry ? { correction: m2.kind !== 'exact' ? m2.entry.canonical : null, suggestions: [] } : { correction: null, suggestions: suggestAnswers(text, ix) };
+    }
     if (act === 'answer') {
       const raw = String(b.answer ?? ''); if (raw.length > 256) throw new LocalError(400, 'too_long', 'Answer too long');
       if (g.status !== 'active') throw new LocalError(409, 'not_active', 'not_active', { game: view(g, lang) });
       if (!g.startsAt) throw new LocalError(409, 'not_armed', 'Question not started');
       if (g.answers.some(a => a.idx === g.idx)) throw new LocalError(409, 'duplicate', 'duplicate', { game: view(g, lang) });
       const t = Date.now(); if (t < g.startsAt - 400) throw new LocalError(425, 'too_early', 'The clock has not started');
-      recordAnswer(g, raw, t > (g.deadline ?? 0) + GRACE_MS); save(); return view(g, lang);
+      const timedOut = t > (g.deadline ?? 0) + GRACE_MS;
+      // not found = WRONG, but the same prompt can be retried while time is left
+      if (!timedOut && evaluate(g.qids[g.idx], raw).tier === 'none' && t < (g.deadline ?? 0) && g.tries + 1 < MAX_TRIES) { g.tries++; save(); return { ...view(g, lang), miss: { raw: raw.slice(0, 256), left: MAX_TRIES - g.tries } }; }
+      recordAnswer(g, raw, timedOut); save(); return view(g, lang);
     }
-    if (act === 'next') { if (!g.answers.some(a => a.idx === g.idx)) throw new LocalError(409, 'unanswered', 'Answer the current prompt first'); if (g.status === 'active') { g.idx++; g.startsAt = null; g.deadline = null; arm(g); save(); } return view(g, lang); }
+    if (act === 'next') { if (!g.answers.some(a => a.idx === g.idx)) throw new LocalError(409, 'unanswered', 'Answer the current prompt first'); if (g.status === 'active') { g.idx++; g.tries = 0; g.startsAt = null; g.deadline = null; arm(g); save(); } return view(g, lang); }
   }
   if (p === '/api/friends' && m === 'GET') return { friendCode: S.player.friendCode, friends: [], board: [], finishedToday: false };
   if (p.startsWith('/api/friends') || p.startsWith('/api/auth') || p.startsWith('/api/session')) throw new LocalError(501, 'needs_server', 'This needs the Tiefgang server (not available in the offline HTML).');

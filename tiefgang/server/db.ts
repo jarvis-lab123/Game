@@ -87,6 +87,7 @@ CREATE TABLE IF NOT EXISTS daily_overrides (
 `);
 
 // additive migrations for accounts (username + password + recovery code)
+try { db.exec('ALTER TABLE games ADD COLUMN tries INTEGER NOT NULL DEFAULT 0'); } catch { /* exists */ }
 for (const col of ['username TEXT', 'username_lc TEXT', 'pw_hash TEXT', 'recovery_hash TEXT']) {
   try { db.exec(`ALTER TABLE players ADD COLUMN ${col}`); } catch { /* column already exists */ }
 }

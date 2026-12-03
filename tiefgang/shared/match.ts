@@ -111,6 +111,25 @@ export function matchAnswer(input: string, idx: Index): MatchResult {
 }
 
 /**
+ * "Did you mean …?" candidates for input that matched nothing: nearest answers by edit distance (generous budget ~40 % of the
+ * length), sound-alike and prefix hints. Returns canonical names only (never tiers/points). Used by the UI after a wrong try.
+ */
+export function suggestAnswers(input: string, idx: Index, max = 3): string[] {
+  const n = normalize(input); const c = n.replace(/ /g, '');
+  if (c.length < 3) return [];
+  const sk = skeleton(n); const limit = Math.min(5, Math.max(2, Math.ceil(c.length * 0.4)));
+  const best = new Map<AnswerEntry, number>();
+  for (const t of idx.terms) {
+    let d = Math.min(levenshtein(n, t.term, limit), levenshtein(c, t.compact, limit), sk === t.skel ? 1 : limit + 1);   // sound-alike only when the skeletons are identical
+    if (c.length >= 4 && t.compact.startsWith(c) && c.length >= t.compact.length * 0.5) d = Math.min(d, 1);   // half-typed word
+    if (d > limit) continue;
+    if (d >= 2 && c[0] !== t.compact[0] && sk[0] !== t.skel[0]) continue;                                      // big slips keep the first letter
+    const prev = best.get(t.entry); if (prev === undefined || d < prev) best.set(t.entry, d);
+  }
+  return [...best.entries()].sort((a, b) => a[1] - b[1] || a[0].canonical.length - b[0].canonical.length).slice(0, max).map(([e]) => e.canonical);
+}
+
+/**
  * Compact curated format: six tier groups separated by "|" from most common to rarest.
  * Inside a group answers are separated by ","; aliases of one answer by "=".
  *   "Nike=Nikee, Adidas | Puma | ..."

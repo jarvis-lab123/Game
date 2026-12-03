@@ -227,3 +227,14 @@ input[type=range] { accent-color: var(--accent); width: 160px; }
 .reveal::before { content: ''; position: absolute; left: -14px; right: -14px; top: -10px; height: 250px; z-index: -1; background: radial-gradient(ellipse at 50% 42%, rgba(2, 10, 24, .78), rgba(2, 10, 24, 0) 72%); pointer-events: none; }
 .reveal > * { position: relative; }
 .reveal > .burst { position: absolute; }
+
+/* ---------- wrong try + autocorrect ---------- */
+.feedback { min-height: 30px; margin-top: 8px; text-align: left; font-size: 21px; }
+.miss { color: #ff7b7b; animation: missIn .35s var(--ease); }
+@keyframes missIn { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+.answer-form input.wrong { border-color: #ff5252; box-shadow: 0 0 0 3px rgba(255, 82, 82, .25); animation: missIn .35s var(--ease); }
+.autocorrect, .suggest { color: var(--t-schooler); line-height: 1.7; }
+.suggest { color: var(--text-dim); }
+.chip { font: inherit; font-size: 20px; color: var(--text); background: #0d2340; border: 2px solid var(--line-dim); padding: 2px 10px; margin: 0 4px 4px 0; min-height: 34px; }
+.chip:hover { border-color: var(--line); color: #fff; }
+.chip.ok { border-color: var(--t-schooler); color: var(--t-schooler); }
