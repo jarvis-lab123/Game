@@ -1,6 +1,6 @@
 {
   "_hinweis": "Wird von Claude gepflegt. Pruefungen, Noten, Lernplaene. done = erledigte Einheiten (id@datum).",
-  "stand": "2026-11-30",
+  "stand": "2026-12-04",
   "targets": {
     "Deutsch": 5,
     "Geschichte": 5
@@ -514,110 +514,39 @@
     },
     {
       "id": "geschichte-2",
-      "datum": "2026-12-07",
+      "datum": null,
       "fach": "Geschichte",
       "gewicht": "1",
       "w": 1,
       "status": "offen",
-      "was": "Prüfung 2",
-      "info": "Aus dem Klassenkalender. Stoff noch klären. Ziel: 5 halten (ab 4.6), 5.5 ab 5.6.",
-      "sessions": [
-        {
-          "d": "2026-11-30",
-          "min": 15,
-          "t": "Stoff klären + Unterlagen sortieren"
-        },
-        {
-          "d": "2026-12-02",
-          "min": 30,
-          "t": "Theorie Teil 1 zusammenfassen"
-        },
-        {
-          "d": "2026-12-04",
-          "min": 40,
-          "t": "Theorie Teil 2 + Begriffe und Daten"
-        },
-        {
-          "d": "2026-12-05",
-          "min": 40,
-          "t": "Zeitstrahl + Karteikarten abfragen"
-        },
-        {
-          "d": "2026-12-06",
-          "min": 40,
-          "t": "Probetest + Lücken schliessen"
-        }
-      ]
+      "was": "Prüfung 2 (Nachholen)",
+      "info": "Ursprünglich 07.12. – krankgeschrieben, wird nachgeholt. Nachholtermin mit Lehrperson klären. Ziel: 5 halten (ab 4.6), 5.5 ab 5.6.",
+      "sessions": [],
+      "ca": "Nachholen – Termin offen"
     },
     {
       "id": "swr-2",
-      "datum": "2026-12-08",
+      "datum": null,
       "fach": "Wirtschaft & Recht",
       "gewicht": "1",
       "w": 1,
       "status": "offen",
-      "was": "SPF WR Prüfung 2",
-      "info": "Aus dem Klassenkalender. Grösster Hebel vor Weihnachten: ab 3.8 wird aus 3.5 eine 4 (+1 Punkt).",
-      "sessions": [
-        {
-          "d": "2026-11-30",
-          "min": 15,
-          "t": "Stoff + Lernziele klären"
-        },
-        {
-          "d": "2026-12-01",
-          "min": 40,
-          "t": "Theorie Teil 1"
-        },
-        {
-          "d": "2026-12-03",
-          "min": 40,
-          "t": "Theorie Teil 2"
-        },
-        {
-          "d": "2026-12-04",
-          "min": 30,
-          "t": "Übungsaufgaben ohne Lösung"
-        },
-        {
-          "d": "2026-12-06",
-          "min": 40,
-          "t": "Aufgaben + Fehler korrigieren"
-        },
-        {
-          "d": "2026-12-07",
-          "min": 40,
-          "t": "Probetest unter Zeitdruck"
-        }
-      ]
+      "was": "SPF WR Prüfung 2 (Nachholen)",
+      "info": "Ursprünglich 08.12. – krankgeschrieben, wird nachgeholt. Nachholtermin mit Frau Gampert klären. Grösster Hebel: ab 3.8 wird aus 3.5 eine 4 (+1 Punkt).",
+      "sessions": [],
+      "ca": "Nachholen – Termin offen"
     },
     {
       "id": "franz-grammatik",
-      "datum": "2026-12-10",
-      "zeit": "13:25–14:10",
+      "datum": null,
       "fach": "Französisch",
       "gewicht": "1",
       "w": 1,
       "status": "offen",
-      "was": "Grammatik",
-      "info": "Ersetzt die mündliche Prüfung. Zusammen mit der Nachholprüfung vom 5.12.: Schnitt ~4.1 = Zeugnis 4 (+4 Punkte gegenüber jetzt). Stoff klären – Überschneidung mit der Nachholprüfung nutzen.",
-      "sessions": [
-        {
-          "d": "2026-12-07",
-          "min": 15,
-          "t": "Stoff klären (Lektion Mo)"
-        },
-        {
-          "d": "2026-12-08",
-          "min": 30,
-          "t": "Regeln wiederholen, Fehler vom 5.12. anschauen"
-        },
-        {
-          "d": "2026-12-09",
-          "min": 40,
-          "t": "Übungen ohne Lösung + Probetest"
-        }
-      ]
+      "was": "Grammatik (Nachholen)",
+      "info": "Ursprünglich 10.12. (ersetzt mündliche Prüfung) – krankgeschrieben, wird nachgeholt. Nachholtermin mit Frau Gerometta klären.",
+      "sessions": [],
+      "ca": "Nachholen – Termin offen"
     },
     {
       "id": "bio-2",
