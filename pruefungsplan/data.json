@@ -359,11 +359,12 @@
           "t": "Nur noch die Fehler"
         }
       ],
-      "status": "geschrieben",
+      "status": "note",
       "voki": true,
       "w": 0.25,
       "was": "Vokabeln",
-      "zeit": "13:25–14:10"
+      "zeit": "13:25–14:10",
+      "note": 2
     },
     {
       "id": "englisch-animal-farm",
