@@ -1,6 +1,6 @@
 {
   "_hinweis": "Wird von Claude gepflegt. Pruefungen, Noten, Lernplaene. done = erledigte Einheiten (id@datum).",
-  "stand": "2026-12-04",
+  "stand": "2026-12-09",
   "targets": {
     "Deutsch": 5,
     "Geschichte": 5
@@ -416,8 +416,8 @@
       "id": "franz-nachhol",
       "datum": "2026-12-05",
       "fach": "Französisch",
-      "gewicht": "1",
-      "info": "Stoff wie Test vom 29.10. (Pronomen und Fantôme). Lernshows dazu gibt es schon.",
+      "gewicht": "0.5",
+      "info": "Note 4.2 – zählt nur 0.5 (Regel der Lehrerin).",
       "sessions": [
         {
           "d": "2026-11-27",
@@ -455,9 +455,10 @@
           "t": "Fehler + kurze Repetition"
         }
       ],
-      "status": "offen",
-      "w": 1,
-      "was": "Nachholprüfung Grammatik + Leseverständnis"
+      "status": "note",
+      "w": 0.5,
+      "was": "Nachholprüfung Grammatik + Leseverständnis",
+      "note": 4.2
     },
     {
       "id": "chemie-nachhol",
