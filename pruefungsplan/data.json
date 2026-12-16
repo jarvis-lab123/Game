@@ -1,6 +1,6 @@
 {
   "_hinweis": "Wird von Claude gepflegt. Pruefungen, Noten, Lernplaene. done = erledigte Einheiten (id@datum).",
-  "stand": "2026-12-09",
+  "stand": "2026-12-16",
   "targets": {
     "Deutsch": 5,
     "Geschichte": 5
@@ -305,7 +305,7 @@
           "t": "Nur noch die Fehler"
         }
       ],
-      "note": 2.4,
+      "note": 3.1,
       "status": "note",
       "voki": true,
       "w": 0.25,
@@ -409,9 +409,10 @@
           "t": "Probetest: Fragen zu Inhalt und Themen"
         }
       ],
-      "status": "offen",
+      "status": "note",
       "w": 1,
-      "was": "Buchtest Animal Farm"
+      "was": "Literaturtest Animal Farm",
+      "note": 5.4
     },
     {
       "id": "franz-nachhol",
