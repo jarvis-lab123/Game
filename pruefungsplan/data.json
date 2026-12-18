@@ -1,6 +1,6 @@
 {
   "_hinweis": "Wird von Claude gepflegt. Pruefungen, Noten, Lernplaene. done = erledigte Einheiten (id@datum).",
-  "stand": "2026-12-16",
+  "stand": "2026-12-18",
   "targets": {
     "Deutsch": 5,
     "Geschichte": 5
@@ -541,15 +541,36 @@
     },
     {
       "id": "franz-grammatik",
-      "datum": null,
+      "datum": "2026-12-17",
       "fach": "Französisch",
-      "gewicht": "1",
-      "w": 1,
-      "status": "offen",
-      "was": "Grammatik (Nachholen)",
-      "info": "Ursprünglich 10.12. (ersetzt mündliche Prüfung) – krankgeschrieben, wird nachgeholt. Nachholtermin mit Frau Gerometta klären.",
-      "sessions": [],
-      "ca": "Nachholen – Termin offen"
+      "gewicht": "0.5",
+      "w": 0.5,
+      "status": "note",
+      "was": "Nachholprüfung · Discours direct/indirect",
+      "info": "Note 4.8 – zählt nur 0.5.",
+      "sessions": [
+        {
+          "d": "2026-12-12",
+          "min": 30,
+          "t": "Regeln fertig aufschreiben"
+        },
+        {
+          "d": "2026-12-13",
+          "min": 30,
+          "t": "Zeitverschiebung + Pronomen üben"
+        },
+        {
+          "d": "2026-12-14",
+          "min": 30,
+          "t": "Übungen ohne Lösung"
+        },
+        {
+          "d": "2026-12-16",
+          "min": 40,
+          "t": "Probetest + Fehler"
+        }
+      ],
+      "note": 4.8
     },
     {
       "id": "bio-2",
