@@ -831,6 +831,28 @@
       "was": "Test 4",
       "info": "Datum schicken, dann kommt der Lernplan.",
       "sessions": []
+    },
+    {
+      "id": "chemie-2",
+      "datum": "2027-01-12",
+      "fach": "Chemie",
+      "gewicht": "1",
+      "w": 1,
+      "status": "offen",
+      "was": "Prüfung",
+      "info": "Stoff klären, dann kommt der Lernplan.",
+      "sessions": []
+    },
+    {
+      "id": "deutsch-2",
+      "datum": "2027-01-28",
+      "fach": "Deutsch",
+      "gewicht": "1",
+      "w": 1,
+      "status": "offen",
+      "was": "Prüfung",
+      "info": "Stoff klären, dann kommt der Lernplan.",
+      "sessions": []
     }
   ]
 }
