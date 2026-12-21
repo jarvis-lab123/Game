@@ -1,6 +1,6 @@
 {
   "_hinweis": "Wird von Claude gepflegt. Pruefungen, Noten, Lernplaene. done = erledigte Einheiten (id@datum).",
-  "stand": "2026-12-18",
+  "stand": "2026-12-21",
   "targets": {
     "Deutsch": 5,
     "Geschichte": 5
@@ -183,10 +183,11 @@
           "t": "Generalprobe laut"
         }
       ],
-      "status": "geschrieben",
+      "status": "note",
       "w": 1,
       "was": "Vortrag",
-      "info": "Vortrag vom 11.11. auf Di 17.11. verschoben."
+      "info": "Vortrag vom 11.11. auf Di 17.11. verschoben.",
+      "note": 5.4
     },
     {
       "id": "physik-1",
@@ -529,15 +530,15 @@
     },
     {
       "id": "swr-2",
-      "datum": null,
+      "datum": "2026-12-17",
       "fach": "Wirtschaft & Recht",
       "gewicht": "1",
       "w": 1,
-      "status": "offen",
-      "was": "SPF WR Prüfung 2 (Nachholen)",
-      "info": "Ursprünglich 08.12. – krankgeschrieben, wird nachgeholt. Nachholtermin mit Frau Gampert klären. Grösster Hebel: ab 3.8 wird aus 3.5 eine 4 (+1 Punkt).",
+      "status": "note",
+      "was": "SPF WR isTest 1 (Buchungssätze)",
+      "info": "Note 5.1, zählt voll. isTest-Regel: ist die 2. isTest-Prüfung besser, ersetzt sie diese Note.",
       "sessions": [],
-      "ca": "Nachholen – Termin offen"
+      "note": 5.1
     },
     {
       "id": "franz-grammatik",
@@ -738,7 +739,7 @@
       "w": 1,
       "status": "offen",
       "was": "SPF WR Prüfung 3",
-      "info": "Aus dem Klassenkalender, direkt vor den Fasnachtsferien.",
+      "info": "2. isTest-Prüfung (am Computer). Zählt nur, wenn besser als 5.1 – ersetzt dann die Note vom 17.12.",
       "sessions": [
         {
           "d": "2027-01-21",
