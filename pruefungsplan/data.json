@@ -1,6 +1,6 @@
 {
   "_hinweis": "Wird von Claude gepflegt. Pruefungen, Noten, Lernplaene. done = erledigte Einheiten (id@datum).",
-  "stand": "2026-12-21",
+  "stand": "2026-12-23",
   "targets": {
     "Deutsch": 5,
     "Geschichte": 5
@@ -518,15 +518,15 @@
     },
     {
       "id": "geschichte-2",
-      "datum": null,
+      "datum": "2026-12-18",
       "fach": "Geschichte",
       "gewicht": "1",
       "w": 1,
-      "status": "offen",
-      "was": "Prüfung 2 (Nachholen)",
-      "info": "Ursprünglich 07.12. – krankgeschrieben, wird nachgeholt. Nachholtermin mit Lehrperson klären. Ziel: 5 halten (ab 4.6), 5.5 ab 5.6.",
+      "status": "note",
+      "was": "Prüfung 2 (Nachholtest) · Nationalismus",
+      "info": "Note 5.3, zählt voll.",
       "sessions": [],
-      "ca": "Nachholen – Termin offen"
+      "note": 5.3
     },
     {
       "id": "swr-2",
